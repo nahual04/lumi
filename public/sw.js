@@ -1,5 +1,5 @@
-const CACHE = 'lumi-v6';
-const SHELL = ['./', 'css/app.css', 'js/app.js', 'js/core.js', 'js/art.js', 'js/sound.js', 'js/device.js', 'js/crop.js', 'js/confetti.js', 'js/db.js', 'js/tips.js', 'manifest.webmanifest', 'fonts/lexend.woff2', 'fonts/bricolage.woff2', 'icons/icon-192.png', 'icons/badge.png'];
+const CACHE = 'lumi-v7';
+const SHELL = ['./', 'css/app.css', 'js/app.js', 'js/core.js', 'js/art.js', 'js/hero.js', 'js/sound.js', 'js/device.js', 'js/crop.js', 'js/confetti.js', 'js/db.js', 'js/tips.js', 'manifest.webmanifest', 'fonts/lexend.woff2', 'fonts/bricolage.woff2', 'icons/icon-192.png', 'icons/badge.png'];
 const HOME = self.registration.scope;
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
