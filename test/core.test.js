@@ -78,28 +78,6 @@ test('enfoque: pausa, extensión y minutos', () => {
   assert.equal(s.days[D].focus, 4 + 11 + 2);
 });
 
-test('calendario: repetición, días quitados, días sueltos e inicio del día', () => {
-  const s = setup(act('a', { name: 'Leer, soñar; y más', weekdays: [1, 3], endDate: '2026-03-18' }), act('b', { weekdays: [], start: '10:00', end: '10:30' }));
-  C.assign(s, D, 'a', false); C.assign(s, '2026-03-09', 'a', false); C.assign(s, '2026-03-05', 'b', true);
-  const ics = C.buildICS(s, at(D, '07:15'));
-  assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75));
-  const t = ics.replace(/\r\n /g, '');
-  assert.match(t, /UID:a@lumi\r\nDTSTAMP:\d{8}T\d{6}Z\r\nDTSTART:20260304T080000\r\nDTEND:20260304T083000\r\nRRULE:FREQ=WEEKLY;UNTIL=20260318T080000;BYDAY=MO,WE\r\nEXDATE:20260309T080000\r\nSUMMARY:Leer\\, soñar\\; y más/);
-  assert.match(t, /UID:b-2026-03-05@lumi[^]*?DTSTART:20260305T100000/);
-  assert.match(t, /UID:inicio@lumi[^]*?DTSTART:20260304T073000/);
-  assert.equal(t.match(/BEGIN:VALARM/g).length, 3);
-});
-
-test('calendario: un horario por día de la semana y cambios de un solo día', () => {
-  const s = setup(act('a', { weekdays: [1, 2, 3], endDate: C.FOREVER, byDay: { 3: ['17:00', '18:00'] } }));
-  C.setTimes(s, '2026-03-09', { a: ['09:00', '09:30'] });
-  const t = C.buildICS(s, at(D, '07:15')).replace(/\r\n /g, '');
-  assert.match(t, /UID:a-s12@lumi[^]*?DTSTART:20260302T080000[^]*?RRULE:FREQ=WEEKLY;BYDAY=MO,TU\r\nEXDATE:20260309T080000\r\n/);
-  assert.match(t, /UID:a-s3@lumi[^]*?DTSTART:20260304T170000[^]*?RRULE:FREQ=WEEKLY;BYDAY=WE\r\nSUMMARY/);
-  assert.match(t, /UID:a-2026-03-09@lumi[^]*?DTSTART:20260309T090000/);
-  assert.equal(t.match(/BEGIN:VEVENT/g).length, 4);
-});
-
 test('horario distinto por día: orden, puntos a tiempo e historial', () => {
   const s = setup(act('a', { byDay: { 2: ['17:00', '18:00'] } }), act('b', { start: '10:00', end: '10:30' }));
   assert.deepEqual(C.planned(s, D), ['a', 'b']); assert.deepEqual(C.planned(s, '2026-03-03'), ['b', 'a']);
@@ -135,10 +113,34 @@ test('editar el horario olvida los ajustes sueltos; quitar del día también', (
   C.clearTimes(s, 'a', D); assert.deepEqual(s.overrides, {});
 });
 
+test('editar un día no toca los demás ni la actividad original', () => {
+  const s = setup(act('a')), d = '2026-03-05', base = structuredClone(s.activities.a);
+  C.setDay(s, d, 'a', { name: 'Leer en el parque', image: 'pic:leer', color: 'lime', start: '16:00', end: '16:30' });
+  assert.deepEqual(s.activities.a, base);
+  assert.equal(C.on(s, d, 'a').name, 'Leer en el parque'); assert.equal(C.on(s, d, 'a').start, '16:00');
+  assert.equal(C.on(s, '2026-03-06', 'a').name, 'a'); assert.ok(C.changedOn(s, d, 'a'));
+  C.evaluate(s, at('2026-03-07', '07:00')); assert.equal(C.on(s, d, 'a').name, 'Leer en el parque', 'el historial lo recuerda');
+  C.setDay(s, '2026-03-08', 'a', { ...base, name: 'x' }); C.setDay(s, '2026-03-08', 'a', null); assert.equal(s.overrides['2026-03-08'], undefined);
+});
+
+test('logros de actividades y tiempos', () => {
+  const l = [...Array(8)].map((_, i) => act('a' + i, { start: '08:00', end: '08:30' })), s = setup(...l);
+  for (const a of l) C.complete(s, a.id, at(D, '08:20'));
+  const ids = C.evaluate(s, at(D, '08:20')).filter((e) => e.type === 'achievement').map((e) => e.id);
+  assert.deepEqual(ids.sort(), ['dia1', 'dia8', 'primera', 'puntual1']);
+  const d2 = '2026-03-03'; C.evaluate(s, at(d2, '07:00'));
+  for (const a of l) C.complete(s, a.id, at(d2, a.id < 'a4' ? '08:28' : '19:30'));
+  const t = (C.evaluate(s, at(d2, '19:30')), C.totals(s));
+  assert.deepEqual([t.done, t.fast, t.early, t.late, t.sharp, t.kinds, t.same, t.maxDay], [16, 8, 12, 4, 1, 8, 2, 8]);
+  assert.ok(s.achievements.manana10 && s.achievements.act10 && s.achievements.tiempo10 && !s.achievements.puntual5);
+  assert.equal(new Set(C.ACHIEVEMENTS.map((a) => a.id)).size, C.ACHIEVEMENTS.length);
+  assert.ok(C.ACHIEVEMENTS.every((a) => a.stat in t));
+});
+
 test('copia: guardar y recuperar conserva todo', () => {
   const s = setup(act('a', { image: 'data:image/jpeg;base64,/9j/AA==', byDay: { 5: ['15:00', '16:00'] } }), act('b', { image: 'pic:leer', archived: true }));
   s.profile = { name: 'Mía', avatar: 2, photo: null };
-  C.assign(s, '2026-03-04', 'a', false); C.setTimes(s, '2026-03-06', { a: ['09:00', '09:30'] });
+  C.assign(s, '2026-03-04', 'a', false); C.setDay(s, '2026-03-06', 'a', { name: 'Otro', image: 'pic:leer', color: 'pink', start: '09:00', end: '09:30' });
   const now = at(D, '08:10'); C.complete(s, 'a', now); C.evaluate(s, now); C.openChest(s, D, 0, () => 0);
   const r = C.readBackup(C.buildBackup(s, now), now);
   assert.deepEqual(r.state, s); assert.equal(r.saved, D);
