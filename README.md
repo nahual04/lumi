@@ -25,7 +25,12 @@ Una vez abierta la primera vez, funciona sin internet.
 - **LUMI cerrada o teléfono bloqueado:** la app crea un archivo `LUMI.ics` con una alarma al empezar el día y otra en cada actividad. Se agrega al calendario del teléfono, que es quien suena.
 - **LUMI abierta:** avisa la propia app.
 
-El calendario no se actualiza solo. Si cambian las actividades, LUMI pide pasar las alarmas otra vez. Conviene guardarlas en un calendario aparte llamado "LUMI" y borrarlo antes de actualizar. Las alarmas suenan aunque la actividad ya esté hecha.
+El calendario no se actualiza solo. Si cambian los horarios, hay que pasar las alarmas otra vez desde Perfil > Ajustes. Conviene guardarlas en un calendario aparte llamado "LUMI" y borrarlo antes de actualizar. Las alarmas suenan aunque la actividad ya esté hecha.
+
+## Horarios
+
+- Una actividad puede tener un horario distinto cada día de la semana. Sin fechas, se repite sin límite.
+- En el calendario, arrastrar una actividad cambia solo ese día. Las demás se recorren, conservan su duración y los descansos entre ellas. Lo ya hecho no se mueve.
 
 ## Datos
 
