@@ -1,19 +1,41 @@
 // Sonidos sintetizados: sin archivos, funcionan sin internet.
 let ctx, out, on = true;
 export const setSound = (v) => { on = v; };
-const ac = () => {
-  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = 0.35; out.connect(ctx.destination); }
-  if (ctx.state === 'suspended') ctx.resume();
+function build() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  out = ctx.createGain(); out.gain.value = 0.35; out.connect(ctx.destination);
   return ctx;
-};
+}
+/** Tira el motor de audio; el siguiente toque crea uno nuevo. */
+function drop() { const c = ctx; ctx = null; c?.close().catch(() => {}); }
+
+/**
+ * El teléfono corta el audio al bloquear la pantalla, cambiar de app, recibir una llamada o usar la cámara.
+ * En iPhone queda "interrupted", o dice "running" sin sonar. Solo un toque puede reactivarlo:
+ * en cada toque se despierta y, si un segundo después no avanza, se reemplaza.
+ */
+let checking = false;
+function wake() {
+  if (!on) return;
+  try {
+    const c = ctx || build();
+    if (c.state !== 'running') c.resume().catch(() => {});
+    if (checking) return;
+    checking = true; const from = c.currentTime;
+    setTimeout(() => { checking = false; if (ctx === c && !document.hidden && (c.state !== 'running' || c.currentTime === from)) drop(); }, 1000);
+  } catch { /* sin audio */ }
+}
+for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, { capture: true, passive: true });
+document.addEventListener('visibilitychange', drop);
+
 function note(f, t = 0, d = 0.15, { type = 'triangle', v = 0.5, to } = {}) {
-  const c = ac(), at = c.currentTime + t, o = c.createOscillator(), g = c.createGain();
+  const c = ctx, at = c.currentTime + t, o = c.createOscillator(), g = c.createGain();
   o.type = type; o.frequency.setValueAtTime(f, at); if (to) o.frequency.exponentialRampToValueAtTime(to, at + d);
   g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(v, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, at + d);
   o.connect(g).connect(out); o.start(at); o.stop(at + d + 0.02);
 }
 function hiss(t = 0, d = 0.4, { f = 1200, to = f, v = 0.3 } = {}) { // aire, olas, motores
-  const c = ac(), at = c.currentTime + t, n = c.createBuffer(1, Math.ceil(c.sampleRate * d), c.sampleRate), x = n.getChannelData(0);
+  const c = ctx, at = c.currentTime + t, n = c.createBuffer(1, Math.ceil(c.sampleRate * d), c.sampleRate), x = n.getChannelData(0);
   for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1;
   const b = c.createBufferSource(), q = c.createBiquadFilter(), g = c.createGain();
   b.buffer = n; q.type = 'bandpass'; q.Q.value = 1.2; q.frequency.setValueAtTime(f, at); q.frequency.exponentialRampToValueAtTime(to, at + d);
@@ -72,7 +94,15 @@ const S = {
   no: () => seq([330, 247], 0.1, 0.16),
 };
 export const SOUNDS = Object.keys(S);
-export const play = (n) => { if (!on) return; try { S[n]?.(); } catch { /* sin audio */ } };
+export function play(n) {
+  if (!on || !S[n]) return;
+  try {
+    const c = ctx || build(), asked = Date.now();
+    if (c.state === 'running') return S[n]();
+    // Si tarda en despertar, el sonido ya no viene al caso.
+    c.resume().then(() => { if (ctx === c && Date.now() - asked < 700) S[n](); }).catch(() => {});
+  } catch { /* sin audio */ }
+}
 export function speak(text) {
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
