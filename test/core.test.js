@@ -157,3 +157,22 @@ test('copia: rechaza archivos ajenos o dañados y limpia lo que no reconoce', ()
   assert.deepEqual(r.shelf, {}); assert.deepEqual(r.days, { [D]: { plan: ['a'] } });
   for (const bad of ['hola', '{}', 'null', '{"app":"LUMI","v":1}', C.buildBackup(s).replace('"v":1', '"v":9'), C.buildBackup(s).replace('"start":"08:00"', '"start":"99"')]) assert.throws(() => C.readBackup(bad), Error);
 });
+
+test('subir de nivel avisa una sola vez, y no al actualizar desde una versión sin nivel', () => {
+  const now = C.fromKey('2026-03-02', '10:00'), s = C.newState(now);
+  const pts = (n) => { s.days['2026-03-02'] = { done: { x: { at: '10:00', pts: n, onTime: false } } }; };
+  const ups = () => C.evaluate(s, now).filter((e) => e.type === 'level');
+  ups(); pts(700);
+  const [e] = ups();
+  assert.equal(e.from, 1); assert.equal(e.level, C.totals(s).level);
+  assert.deepEqual(ups(), []);
+  pts(0); assert.deepEqual(ups(), []); pts(700); assert.deepEqual(ups(), [], 'deshacer y repetir no celebra otra vez');
+  delete s.level; assert.deepEqual(ups(), []); assert.equal(s.level, C.totals(s).level);
+});
+
+test('cada nivel cambia de pose y todos los personajes se dibujan', async () => {
+  const { HEROES, hero, heroName, poseOf } = await import('../public/js/hero.js');
+  assert.equal(new Set(HEROES).size, 20); assert.equal(new Set(HEROES.map(heroName)).size, 20);
+  for (let l = 1; l < 40; l++) assert.notEqual(poseOf(l).id, poseOf(l + 1).id);
+  for (const i of HEROES) for (let l = 1; l <= 9; l++) for (const bust of [true, false]) assert.doesNotMatch(hero(i, l, { bust }), /undefined|NaN/);
+});
