@@ -69,7 +69,7 @@ export function newState(now = new Date()) {
     v: 1, created: today, lastSeen: today,
     profile: null, // {name, avatar, photo}
     settings: { sound: true, notify: false, morning: '07:30' },
-    activities: {}, overrides: {}, days: {}, chests: [], shelf: {}, achievements: {}, best: 0, focus: null,
+    activities: {}, overrides: {}, days: {}, chests: [], shelf: {}, achievements: {}, best: 0, level: 1, focus: null,
   };
 }
 
@@ -253,6 +253,10 @@ export function evaluate(s, now = new Date()) {
   s.best = Math.max(s.best, streak(s, today));
   const t = totals(s);
   for (const a of ACHIEVEMENTS) if (!s.achievements[a.id] && t[a.stat] >= a.goal) { s.achievements[a.id] = today; events.push({ type: 'achievement', id: a.id }); }
+  // Subir de nivel se celebra una vez. Sin nivel guardado (versión anterior) solo se toma nota.
+  const { level } = totals(s);
+  if (s.level && level > s.level) events.push({ type: 'level', from: s.level, level });
+  s.level = Math.max(level, s.level || 0);
   return events;
 }
 
@@ -320,7 +324,7 @@ export function readBackup(text, now = new Date()) {
 
   const p = b.profile, name = String(p.name || '').trim().slice(0, 20);
   if (!name) fail('La copia está incompleta: falta el perfil.');
-  out.profile = { name, avatar: num(p.avatar, 7), photo: isPhoto(p.photo) ? p.photo : null };
+  out.profile = { name, avatar: num(p.avatar, 19), photo: isPhoto(p.photo) ? p.photo : null };
   out.settings.sound = b.settings?.sound !== false;
   if (isTime(b.settings?.morning)) out.settings.morning = b.settings.morning;
   for (const a of Object.values(obj(b.activities))) {
@@ -358,5 +362,6 @@ export function readBackup(text, now = new Date()) {
   out.best = num(b.best, 1e5);
   if (isDate(b.created) && b.created < today) out.created = b.created;
   if (isDate(b.lastSeen) && b.lastSeen < today) out.lastSeen = b.lastSeen < out.created ? out.created : b.lastSeen;
+  out.level = totals(out).level;
   return { state: out, saved: Number.isNaN(Date.parse(f.saved)) ? null : key(new Date(f.saved)) };
 }

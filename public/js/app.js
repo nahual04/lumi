@@ -1,5 +1,6 @@
 import * as C from './core.js';
-import { ACT_IDS, actName, actColor, actPic, prizePic, badgePic, chest, lumi, AVATARS, avatar, icon } from './art.js';
+import { ACT_IDS, actName, actColor, actPic, prizePic, badgePic, chest, lumi, icon } from './art.js';
+import { HEROES, hero, heroName, poseOf } from './hero.js';
 import { play, setSound, speak } from './sound.js';
 import { confetti } from './confetti.js';
 import * as device from './device.js';
@@ -24,7 +25,7 @@ const ui = { tab: 'hoy', day: today(), month: today().slice(0, 7), calTab: 'dias
 /** La actividad con el horario que tiene ese día. */
 const on = (id, d = today()) => C.on(s, d, id);
 const imgOf = (a) => (a.image.startsWith('pic:') ? actPic(a.image.slice(4)) : `<img src="${esc(a.image)}" alt="">`);
-const face = () => (s.profile.photo ? `<img src="${esc(s.profile.photo)}" alt="">` : avatar(s.profile.avatar));
+const face = () => (s.profile.photo ? `<img src="${esc(s.profile.photo)}" alt="">` : hero(s.profile.avatar, C.totals(s).level, { bust: true }));
 
 // ---------- Guardado y ciclo del juego ----------
 let saving = Promise.resolve();
@@ -174,13 +175,13 @@ const views = {
         <label class="row">${icon('bell')}<span><b>Avisos de LUMI</b><small>Mientras la app esté abierta</small></span><input type="checkbox" role="switch" data-ch="notify" ${s.settings.notify ? 'checked' : ''}></label>
         <label class="row">${icon('clock')}<span><b>Aviso de inicio del día</b><small>${C.fmt(s.settings.morning)}</small></span><input type="time" data-ch="morning" value="${s.settings.morning}"></label></section>
         ${device.standalone() ? '' : `<button class="btn ghost wide" data-act="install">${icon('phone')} Instalar LUMI en el teléfono</button>`}
-        <button class="btn ghost wide" data-act="profile">${icon('edit')} Cambiar nombre y foto</button>
+        <button class="btn ghost wide" data-act="profile">${icon('edit')} Cambiar nombre y personaje</button>
         <button class="btn ghost wide" data-act="library">${icon('cal')} Editar mis actividades</button>
         <section class="card backup"><h2>Copia de seguridad</h2><p class="muted">Guarda actividades, fotos, puntos y premios en un archivo. Sirve para cambiar de teléfono o si se borra LUMI.</p>
           <p class="last">${s.settings.backup ? `Última copia: ${longDate(s.settings.backup).toLowerCase()}` : 'Todavía no tienes una copia.'}</p>
           <button class="btn" data-act="backup">${icon('down')} Guardar copia</button>${restoreButton('Recuperar una copia')}</section>`,
     }[ui.perfil]();
-    return `<header class="world w-per"><div class="topbar"><h1 class="title">Mi perfil</h1>${pills()}</div><div class="who">${ring(p, face())}<h2>${esc(s.profile.name)}</h2><p>${t.levelName}, nivel ${t.level}</p><div class="xp" role="img" aria-label="Faltan ${t.toNext} puntos para subir de nivel"><i style="width:${t.levelPct * 100}%"></i></div><small>${t.toNext} puntos para el nivel ${t.level + 1}</small></div>${seg}</header><main>${body}</main>`;
+    return `<header class="world w-per"><div class="topbar"><h1 class="title">Mi perfil</h1>${pills()}</div><div class="who"><button class="stage" data-act="cheer" aria-label="${esc(heroName(s.profile.avatar))}, tu personaje. Toca para animarlo.">${ring(p, hero(s.profile.avatar, t.level), 'full-body')}${s.profile.photo ? `<span class="me-photo">${face()}</span>` : ''}</button><h2>${esc(s.profile.name)}</h2><p>${t.levelName}, nivel ${t.level}</p><div class="xp" role="img" aria-label="Faltan ${t.toNext} puntos para subir de nivel"><i style="width:${t.levelPct * 100}%"></i></div><small>${t.toNext} puntos para el nivel ${t.level + 1} y una pose nueva</small></div>${seg}</header><main>${body}</main>`;
   },
 };
 
@@ -211,10 +212,11 @@ async function celebrate(events) {
   if (celebrate.busy) return;
   celebrate.busy = true;
   while (queue.length) {
-    const perfect = queue.some((e) => e.type === 'perfect'), got = queue.filter((e) => e.type === 'achievement').map((e) => C.ACHIEVEMENTS.find((a) => a.id === e.id)), chests = queue.some((e) => e.type === 'chests');
+    const perfect = queue.some((e) => e.type === 'perfect'), got = queue.filter((e) => e.type === 'achievement').map((e) => C.ACHIEVEMENTS.find((a) => a.id === e.id)), chests = queue.some((e) => e.type === 'chests'), up = queue.filter((e) => e.type === 'level').at(-1);
     queue = [];
-    if (perfect) await party(`<div class="party-lumi">${lumi('fiesta')}</div><h1>¡Día completo!</h1><p>Terminaste todo lo de hoy, ${esc(s.profile.name)}.</p><p class="plus">+${C.POINTS.perfectDay} puntos</p>`, 'yellow', got.length || chests ? 'Seguir' : '¡Genial!', 'fanfare');
+    if (perfect) await party(`<div class="party-lumi">${lumi('fiesta')}</div><h1>¡Día completo!</h1><p>Terminaste todo lo de hoy, ${esc(s.profile.name)}.</p><p class="plus">+${C.POINTS.perfectDay} puntos</p>`, 'yellow', got.length || chests || up ? 'Seguir' : '¡Genial!', 'fanfare');
     if (got.length) await party(`<div class="won">${got.slice(0, 3).map((a) => `<span class="hex big c-${a.color}">${badgePic(a.id)}</span>`).join('')}</div><h1>${got.length > 1 ? '¡Nuevos logros!' : '¡Nuevo logro!'}</h1>${got.slice(0, 3).map((a) => `<p><b>${a.name}</b><br>${a.desc}</p>`).join('')}${got.length > 3 ? `<p>Y ${got.length - 3} más. Míralos en tu perfil.</p>` : ''}<p class="plus">+${C.POINTS.achievement * got.length} puntos</p>`, 'pink', 'Seguir', got[0].song);
+    if (up) await party(`<div class="evolve"><div>${hero(s.profile.avatar, up.from, { still: true })}</div><div>${hero(s.profile.avatar, up.level)}</div></div><h1>¡Nivel ${up.level}!</h1><p><b>${esc(C.totals(s).levelName)}</b><br>${heroName(s.profile.avatar)} aprendió a ${poseOf(up.level).name}.</p>`, 'sky', chests ? 'Seguir' : '¡Genial!', 'fanfare');
     if (chests) await chestRoom();
   }
   celebrate.busy = false;
@@ -518,17 +520,18 @@ function profileSheet() {
   wireWho(d, p);
   $('form', d).onsubmit = (e) => { e.preventDefault(); p.name = $('[name=name]', d).value.trim(); if (!p.name) { $('.error', d).textContent = 'Escribe tu nombre.'; return; } shut(d); commit(() => { s.profile = p; }); };
 }
-const whoFields = (p) => `<label class="field"><span>¿Cómo te llamas?</span><input name="name" maxlength="20" autocomplete="off" enterkeyhint="done" value="${esc(p.name)}" placeholder="Tu nombre"></label><div class="field"><span>Elige tu personaje</span><div class="faces">${Array.from({ length: AVATARS }, (_, i) => `<button type="button" data-av="${i}" aria-label="Personaje ${i + 1}">${avatar(i)}</button>`).join('')}</div></div><label class="btn ghost file">${icon('camera')} Usar una foto<input type="file" accept="image/*"></label>`;
+const whoFields = (p) => `<label class="field"><span>¿Cómo te llamas?</span><input name="name" maxlength="20" autocomplete="off" enterkeyhint="done" value="${esc(p.name)}" placeholder="Tu nombre"></label><div class="field"><span>Elige tu personaje</span><div class="faces">${HEROES.map((i) => `<button type="button" data-av="${i}" aria-label="${heroName(i)}">${hero(i, 1, { bust: true })}</button>`).join('')}</div></div><label class="btn ghost file">${icon('camera')} Agregar una foto<input type="file" accept="image/*"></label><button type="button" class="btn ghost" data-nophoto hidden>Quitar la foto</button>`;
 function wireWho(root, p) {
-  const paint = () => { root.querySelectorAll('[data-av]').forEach((b) => b.setAttribute('aria-pressed', !p.photo && p.avatar === +b.dataset.av)); const l = $('.file', root); l.classList.toggle('has', !!p.photo); l.querySelector('img')?.remove(); if (p.photo) l.insertAdjacentHTML('afterbegin', `<img src="${p.photo}" alt="Tu foto">`); };
-  root.querySelectorAll('[data-av]').forEach((b) => (b.onclick = () => { p.avatar = +b.dataset.av; p.photo = null; play('tap'); paint(); }));
+  const paint = () => { root.querySelectorAll('[data-av]').forEach((b) => b.setAttribute('aria-pressed', p.avatar === +b.dataset.av)); const l = $('.file', root); l.classList.toggle('has', !!p.photo); l.querySelector('img')?.remove(); if (p.photo) l.insertAdjacentHTML('afterbegin', `<img src="${p.photo}" alt="Tu foto">`); $('[data-nophoto]', root).hidden = !p.photo; };
+  $('[data-nophoto]', root).onclick = () => { p.photo = null; play('off'); paint(); };
+  root.querySelectorAll('[data-av]').forEach((b) => (b.onclick = () => { p.avatar = +b.dataset.av; play('tap'); paint(); }));
   const i = $('input[type=file]', root); i.onchange = async () => { const f = i.files[0]; i.value = ''; if (!f) return; try { const r = await crop(f); if (r) { p.photo = r; paint(); } } catch (e) { $('.error', root).textContent = e.message; } };
   paint();
 }
 
 // ---------- Bienvenida ----------
 const START = [['despertar', '07:00', '07:15', 0], ['desayuno', '07:15', '07:40', 1], ['dientes', '07:40', '07:50', 1], ['escuela', '08:00', '13:00', 0, 1], ['comer', '14:00', '14:40', 0], ['tarea', '16:00', '16:40', 1, 1], ['jugar', '17:00', '18:00', 1], ['ordenar', '18:30', '18:45', 1], ['bano', '19:00', '19:20', 0], ['leer', '20:00', '20:15', 0], ['dormir', '20:30', '20:45', 1]];
-function welcome(step = 0, p = { name: '', avatar: 0, photo: null }, picks = new Set(START.filter((x) => x[3]).map((x) => x[0]))) {
+function welcome(step = 0, p = { name: '', avatar: HEROES[0], photo: null }, picks = new Set(START.filter((x) => x[3]).map((x) => x[0]))) {
   const go = (n) => { play('start'); welcome(n, p, picks); };
   const bg = ['violet', 'pink', 'yellow'][step];
   const dots = `<div class="steps-dots" role="img" aria-label="Paso ${step + 1} de 3">${[0, 1, 2].map((i) => `<i class="${i === step ? 'on' : ''}"></i>`).join('')}</div>`;
@@ -572,6 +575,7 @@ const act = {
   day: (b) => { ui.day = b.dataset.k; play('tap'); render(); }, calTab: (b) => { ui.calTab = b.dataset.k; play('tap'); render(); },
   month: (b) => { const [y, m] = ui.month.split('-').map(Number); ui.month = C.key(new Date(y, m - 1 + +b.dataset.n, 1)).slice(0, 7); play('tap'); render(); },
   week: (b) => { ui.week += +b.dataset.n; ui.bar = null; play('tap'); render(); }, bar: (b) => { ui.bar = b.dataset.k; play('tap'); render(); },
+  cheer: (b) => { play('lumi'); const h = $('.buddy', b); h.classList.remove('hop'); void h.getBoundingClientRect(); h.classList.add('hop'); },
   perfilTab: (b) => { ui.perfil = b.dataset.k; play('tap'); render(); }, profile: profileSheet, library: () => { ui.tab = 'cal'; ui.calTab = 'lista'; render(); },
   prize: (b) => { const p = C.PRIZES.find((x) => x.id === b.dataset.id); play(p.id); layer(`<div class="sheet-in center"><button class="prize-big" data-act="sing" data-id="${p.id}" aria-label="Escuchar a ${p.name}">${prizePic(p.id)}</button><h2>${p.name}</h2><p class="muted">Del cofre ${C.CHESTS[p.tier].name}. Tienes ${s.shelf[p.id]}.</p><button class="btn" autofocus data-act="close">Cerrar</button></div>`); },
   install: async () => { if (ui.install) { ui.install.prompt(); await ui.install.userChoice; ui.install = null; } else installHelp(); },

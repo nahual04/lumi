@@ -73,9 +73,9 @@ export const prizePic = (id) => pic(PRIZE[id] || PRIZE.gema);
 const num = (n, x, y, z = 30) => `<text x="${x}" y="${y}" font-family="Bricolage, sans-serif" font-weight="800" font-size="${z}" text-anchor="middle" fill="${W}" stroke-width="7" paint-order="stroke" letter-spacing="-1">${n}</text>`;
 const flame = (a, b) => `<path d="M54 5c3 15 28 24 28 52a32 32 0 0 1-64 0c0-14 7-21 11-31 4 7 7 10 12 12-1-14 3-25 13-33z" fill="${a}"/><path d="M52 40c2 9 15 13 15 26a17 17 0 0 1-34 0c0-9 6-12 8-18 3 3 5 4 7 4 0-5 1-9 4-12z" fill="${b}"/>`;
 const sun = (y = 0, r = 45) => `<path d="${Array.from({ length: 24 }, (_, i) => { const a = (i * Math.PI) / 12, q = i % 2 ? r - 12 : r; return `${i ? 'L' : 'M'}${(50 + q * Math.sin(a)).toFixed(1)} ${(50 + y - q * Math.cos(a)).toFixed(1)}`; }).join('')}z" fill="${O}"/><circle cx="50" cy="${50 + y}" r="25" fill="${Y}"/>`;
-const star = (x, y, r, f) => `<path d="${Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.5 : r; return `${i ? 'L' : 'M'}${(x + q * Math.cos(a)).toFixed(1)} ${(y + q * Math.sin(a)).toFixed(1)}`; }).join('')}z" fill="${f}"/>`;
+export const star = (x, y, r, f) => `<path d="${Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.5 : r; return `${i ? 'L' : 'M'}${(x + q * Math.cos(a)).toFixed(1)} ${(y + q * Math.sin(a)).toFixed(1)}`; }).join('')}z" fill="${f}"/>`;
 const cheeks = (x, y, g) => `<g fill="${P}" stroke="none" opacity=".75"><circle cx="${x - g / 2}" cy="${y}" r="3.6"/><circle cx="${x + g / 2}" cy="${y}" r="3.6"/></g>`;
-const crown = (y) => `<path d="M32 ${y + 18}L28 ${y}l12 8 10-13 10 13 12-8-4 18z" fill="${Y}"/><circle cx="50" cy="${y + 11}" r="3" fill="${P}" stroke-width="2.4"/>`;
+export const crown = (y) => `<path d="M32 ${y + 18}L28 ${y}l12 8 10-13 10 13 12-8-4 18z" fill="${Y}"/><circle cx="50" cy="${y + 11}" r="3" fill="${P}" stroke-width="2.4"/>`;
 const alarm = (face) => `<path d="M26 82l-8 9M74 82l8 9"/><path d="M12 32a15 15 0 0 1 24-17zM88 32a15 15 0 0 0-24-17z" fill="${Y}"/><circle cx="50" cy="54" r="35" fill="${P}"/><circle cx="50" cy="54" r="25" fill="${W}"/>${face}`;
 const bolt = `<path d="M60 4L16 56h26l-8 40 50-56H56z" fill="${Y}"/><path d="M57 14L30 48" stroke="#fff" stroke-width="5"/>`;
 const BADGE = {
@@ -147,18 +147,6 @@ export function lumi(mood = 'feliz', cls = '') {
   ${face}
   <g class="l-arm" fill="#fff" stroke="${K}" stroke-width="5">${up ? `<path d="M50 118C36 108 32 94 30 82M150 118c14-10 18-24 20-36" fill="none" stroke-width="8"/><circle cx="29" cy="74" r="10"/><circle cx="171" cy="74" r="10"/>` : `<path d="M50 130c-10 4-14 12-14 18M150 130c12 2 18-6 20-16" fill="none" stroke-width="8"/><circle cx="35" cy="153" r="9"/><g class="l-hand"><circle cx="172" cy="108" r="10"/></g>`}</g>
   </g></g></svg>`;
-}
-
-const AV = [
-  [Y, '#F9C8A0', '#5B3420', 'corto'], [P, '#B97A50', '#24104F', 'chino'], [S, '#FFDDBF', '#FF8A3D', 'largo'], [L, '#8A5433', '#24104F', 'chongo'],
-  ['#C9B4FF', '#F9C8A0', '#24104F', 'gorra'], [M, '#FFDDBF', '#F5C542', 'coletas'], [O, '#B97A50', '#5B3420', 'largo'], ['#FFB3CC', '#8A5433', '#24104F', 'corto'],
-];
-export const AVATARS = AV.length;
-export function avatar(i) {
-  const [bg, sk, h, st] = AV[i] || AV[0];
-  const back = { largo: `<path d="M24 82C20 40 26 18 50 18s30 22 26 64z" fill="${h}"/>`, coletas: `<circle cx="17" cy="50" r="11" fill="${h}"/><circle cx="83" cy="50" r="11" fill="${h}"/>`, chongo: `<circle cx="50" cy="15" r="11" fill="${h}"/>`, chino: `<g fill="${h}"><circle cx="28" cy="36" r="12"/><circle cx="72" cy="36" r="12"/><circle cx="38" cy="24" r="12"/><circle cx="62" cy="24" r="12"/></g>` }[st] || '';
-  const top = st === 'gorra' ? `<path d="M25 42c0-16 10-24 25-24s25 8 25 24z" fill="${P}"/><path d="M50 42h38c0-6-6-9-14-9" fill="${P}"/>` : st === 'chino' ? `<path d="M28 42c4-12 12-16 22-16s18 4 22 16c-10-6-34-6-44 0z" fill="${h}"/>` : `<path d="M26 48c-2-20 8-28 24-28s26 8 24 28c-6-4-8-8-10-13-8 5-22 6-30 2-2 5-4 8-8 11z" fill="${h}"/>`;
-  return `<svg class="avatar" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${bg}"/><g stroke="${K}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${back}<path d="M18 104c0-16 12-24 32-24s32 8 32 24z" fill="${W}"/><path d="M43 70v12q7 6 14 0V70z" fill="${sk}"/><path d="M27 48c0-14 8-22 23-22s23 8 23 22-8 28-23 28-23-14-23-28z" fill="${sk}"/>${top}<g fill="${K}" stroke="none"><circle cx="41" cy="52" r="3"/><circle cx="59" cy="52" r="3"/></g><path d="M43 62q7 7 14 0z" fill="#fff"/></g><g fill="${P}" opacity=".5"><circle cx="34" cy="60" r="4"/><circle cx="66" cy="60" r="4"/></g></svg>`;
 }
 
 const IC = {
