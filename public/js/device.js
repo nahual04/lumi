@@ -1,4 +1,4 @@
-// Lo que LUMI le pide al teléfono: avisos locales y pasar alarmas al calendario.
+// Lo que LUMI le pide al teléfono: avisos locales y entregar archivos.
 export const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 

@@ -17,20 +17,35 @@ export const PRIZES = [
 ].map(([id, name, tier]) => ({ id, name, tier }));
 
 export const ACHIEVEMENTS = [
-  { id: 'primera', name: 'Primera chispa', desc: 'Completa tu primera actividad', stat: 'done', goal: 1, color: 'yellow', icon: 'chispa' },
-  { id: 'racha3', name: 'Tres en fila', desc: 'Racha de 3 días', stat: 'best', goal: 3, color: 'orange', icon: 'fuego' },
-  { id: 'racha7', name: 'Semana brillante', desc: 'Racha de 7 días', stat: 'best', goal: 7, color: 'pink', icon: 'fuego' },
-  { id: 'racha14', name: 'Imparable', desc: 'Racha de 14 días', stat: 'best', goal: 14, color: 'violet', icon: 'fuego' },
-  { id: 'racha30', name: 'Mes legendario', desc: 'Racha de 30 días', stat: 'best', goal: 30, color: 'sky', icon: 'fuego' },
-  { id: 'dia1', name: 'Día completo', desc: 'Termina todas las actividades de un día', stat: 'perfect', goal: 1, color: 'lime', icon: 'sol' },
-  { id: 'dia5', name: 'Cinco soles', desc: '5 días completos', stat: 'perfect', goal: 5, color: 'yellow', icon: 'sol' },
-  { id: 'dia20', name: 'Súper constante', desc: '20 días completos', stat: 'perfect', goal: 20, color: 'orange', icon: 'sol' },
-  { id: 'act25', name: 'Manos a la obra', desc: 'Completa 25 actividades', stat: 'done', goal: 25, color: 'sky', icon: 'check' },
-  { id: 'act100', name: 'Club de los 100', desc: 'Completa 100 actividades', stat: 'done', goal: 100, color: 'violet', icon: 'check' },
-  { id: 'tiempo10', name: 'Justo a tiempo', desc: '10 actividades a tiempo', stat: 'onTime', goal: 10, color: 'mint', icon: 'reloj' },
-  { id: 'foco60', name: 'Mente de rayo', desc: '60 minutos de enfoque', stat: 'focus', goal: 60, color: 'pink', icon: 'rayo' },
-  { id: 'cofre1', name: 'Cazatesoros', desc: 'Abre tu primer cofre', stat: 'opened', goal: 1, color: 'orange', icon: 'cofre' },
-  { id: 'repisa10', name: 'Gran colección', desc: '10 premios distintos', stat: 'prizes', goal: 10, color: 'lime', icon: 'cofre' },
+  // `song` es la melodía que suena al tocarlo; el dibujo se busca por id.
+  { id: 'primera', name: 'Primera chispa', desc: 'Completa tu primera actividad', stat: 'done', goal: 1, color: 'violet', song: 'chispa' },
+  { id: 'act10', name: 'Despegue', desc: 'Completa 10 actividades', stat: 'done', goal: 10, color: 'sky', song: 'chispa' },
+  { id: 'act25', name: 'Manos a la obra', desc: 'Completa 25 actividades', stat: 'done', goal: 25, color: 'yellow', song: 'check' },
+  { id: 'act50', name: 'Súper héroe', desc: 'Completa 50 actividades', stat: 'done', goal: 50, color: 'lime', song: 'check' },
+  { id: 'act100', name: 'Club de los 100', desc: 'Completa 100 actividades', stat: 'done', goal: 100, color: 'violet', song: 'check' },
+  { id: 'act250', name: 'Leyenda de LUMI', desc: 'Completa 250 actividades', stat: 'done', goal: 250, color: 'pink', song: 'check' },
+  { id: 'dia8', name: 'Cima del día', desc: '8 actividades en un solo día', stat: 'maxDay', goal: 8, color: 'sky', song: 'check' },
+  { id: 'variado10', name: 'Explorador', desc: '10 actividades diferentes', stat: 'kinds', goal: 10, color: 'mint', song: 'chispa' },
+  { id: 'maestro15', name: 'Maestro de la rutina', desc: 'La misma actividad 15 veces', stat: 'same', goal: 15, color: 'orange', song: 'check' },
+  { id: 'tiempo10', name: 'Justo a tiempo', desc: '10 actividades a tiempo', stat: 'onTime', goal: 10, color: 'mint', song: 'reloj' },
+  { id: 'tiempo25', name: 'Reloj maestro', desc: '25 actividades a tiempo', stat: 'onTime', goal: 25, color: 'yellow', song: 'reloj' },
+  { id: 'tiempo50', name: 'Guardián del tiempo', desc: '50 actividades a tiempo', stat: 'onTime', goal: 50, color: 'pink', song: 'reloj' },
+  { id: 'puntual1', name: 'Día puntual', desc: 'Un día completo, todo a tiempo', stat: 'sharp', goal: 1, color: 'sky', song: 'reloj' },
+  { id: 'puntual5', name: 'En el blanco', desc: '5 días completos, todo a tiempo', stat: 'sharp', goal: 5, color: 'lime', song: 'reloj' },
+  { id: 'veloz10', name: 'Pies veloces', desc: '10 actividades terminadas 5 minutos antes', stat: 'fast', goal: 10, color: 'orange', song: 'rayo' },
+  { id: 'manana10', name: 'Madrugador', desc: '10 actividades antes de las 9 am', stat: 'early', goal: 10, color: 'violet', song: 'sol' },
+  { id: 'noche10', name: 'Búho cumplido', desc: '10 actividades después de las 7 pm', stat: 'late', goal: 10, color: 'yellow', song: 'chispa' },
+  { id: 'foco60', name: 'Mente de rayo', desc: '60 minutos de enfoque', stat: 'focus', goal: 60, color: 'violet', song: 'rayo' },
+  { id: 'foco180', name: 'Idea brillante', desc: '180 minutos de enfoque', stat: 'focus', goal: 180, color: 'pink', song: 'rayo' },
+  { id: 'racha3', name: 'Tres en fila', desc: 'Racha de 3 días', stat: 'best', goal: 3, color: 'yellow', song: 'fuego' },
+  { id: 'racha7', name: 'Semana brillante', desc: 'Racha de 7 días', stat: 'best', goal: 7, color: 'violet', song: 'fuego' },
+  { id: 'racha14', name: 'Imparable', desc: 'Racha de 14 días', stat: 'best', goal: 14, color: 'lime', song: 'fuego' },
+  { id: 'racha30', name: 'Mes legendario', desc: 'Racha de 30 días', stat: 'best', goal: 30, color: 'orange', song: 'fuego' },
+  { id: 'dia1', name: 'Día completo', desc: 'Termina todas las actividades de un día', stat: 'perfect', goal: 1, color: 'sky', song: 'sol' },
+  { id: 'dia5', name: 'Cinco soles', desc: '5 días completos', stat: 'perfect', goal: 5, color: 'pink', song: 'sol' },
+  { id: 'dia20', name: 'Súper constante', desc: '20 días completos', stat: 'perfect', goal: 20, color: 'violet', song: 'sol' },
+  { id: 'cofre1', name: 'Cazatesoros', desc: 'Abre tu primer cofre', stat: 'opened', goal: 1, color: 'sky', song: 'cofre' },
+  { id: 'repisa10', name: 'Gran colección', desc: '10 premios distintos', stat: 'prizes', goal: 10, color: 'lime', song: 'cofre' },
 ];
 export const LEVELS = ['Chispa', 'Luciérnaga', 'Farolito', 'Estrella', 'Cometa', 'Luna', 'Sol', 'Galaxia'];
 const LEVEL_STEP = 300;
@@ -53,7 +68,7 @@ export function newState(now = new Date()) {
   return {
     v: 1, created: today, lastSeen: today,
     profile: null, // {name, avatar, photo}
-    settings: { sound: true, notify: false, morning: '07:30', cal: null },
+    settings: { sound: true, notify: false, morning: '07:30' },
     activities: {}, overrides: {}, days: {}, chests: [], shelf: {}, achievements: {}, best: 0, focus: null,
   };
 }
@@ -65,8 +80,8 @@ const matches = (a, date) => date >= a.startDate && date <= a.endDate && a.weekd
 const ruleTime = (a, date) => a.byDay?.[fromKey(date).getDay()] || [a.start, a.end];
 /** Horario real de una actividad en una fecha: [empieza, termina]. */
 export const timeOf = (s, date, id) => s.days[date]?.at?.[id] || s.overrides[date]?.at?.[id] || ruleTime(s.activities[id], date);
-/** La actividad tal como se ve en esa fecha, con su horario de ese día. */
-export const on = (s, date, id) => { const [start, end] = timeOf(s, date, id); return { ...s.activities[id], start, end }; };
+/** La actividad tal como se ve en esa fecha: con el horario, nombre, imagen y color de ese día. */
+export const on = (s, date, id) => { const [start, end] = timeOf(s, date, id); return { ...s.activities[id], ...s.overrides[date]?.look?.[id], start, end }; };
 
 /** Ids planeados para un día, ordenados por hora. Los días pasados quedan congelados. */
 export function planned(s, date) {
@@ -88,17 +103,31 @@ export function assign(s, date, id, on) {
   const rule = matches(s.activities[id], date);
   if (on && !rule) o.add.push(id);
   if (!on && rule) o.del.push(id);
-  if (!on && o.at) { delete o.at[id]; if (!Object.keys(o.at).length) delete o.at; }
-  if (!o.add.length && !o.del.length && !o.at) delete s.overrides[date];
+  if (!on) for (const k of ['at', 'look']) if (o[k]) delete o[k][id];
+  tidy(s, date);
+}
+/** Un día sin cambios propios no guarda nada. */
+function tidy(s, date) {
+  const o = s.overrides[date];
+  for (const k of ['at', 'look']) if (o[k] && !Object.keys(o[k]).length) delete o[k];
+  if (!o.add?.length && !o.del?.length && !o.at && !o.look) delete s.overrides[date];
 }
 
 /** Cambia horarios solo en esa fecha: {id: [empieza, termina]}. Si coincide con la regla, no guarda nada. */
 export function setTimes(s, date, times) {
   const o = (s.overrides[date] ||= { add: [], del: [] }), at = { ...o.at };
   for (const [id, x] of Object.entries(times)) { if (ruleTime(s.activities[id], date).join() === x.join()) delete at[id]; else at[id] = x; }
-  if (Object.keys(at).length) o.at = at; else delete o.at;
-  if (!o.add?.length && !o.del?.length && !o.at) delete s.overrides[date];
+  o.at = at; tidy(s, date);
 }
+/** Edita una actividad solo en esa fecha. Con `x` nulo, vuelve a ser como siempre. */
+export function setDay(s, date, id, x) {
+  const a = s.activities[id];
+  setTimes(s, date, { [id]: x ? [x.start, x.end] : ruleTime(a, date) });
+  const o = (s.overrides[date] ||= { add: [], del: [] }), look = { ...o.look };
+  if (!x || ['name', 'image', 'color'].every((k) => x[k] === a[k])) delete look[id]; else look[id] = { name: x.name, image: x.image, color: x.color };
+  o.look = look; tidy(s, date);
+}
+export const changedOn = (s, date, id) => !!(s.overrides[date]?.at?.[id] || s.overrides[date]?.look?.[id]);
 /** Al editar el horario de una actividad, se olvidan los ajustes sueltos de hoy en adelante. */
 export function clearTimes(s, id, from) {
   for (const [d, o] of Object.entries(s.overrides)) if (d >= from && o.at?.[id]) setTimes(s, d, { [id]: ruleTime(s.activities[id], d) });
@@ -133,10 +162,10 @@ export function progress(s, date) {
 export function complete(s, id, now = new Date()) {
   const date = key(now);
   if (isDone(s, date, id)) return 0;
-  const onTime = now <= new Date(fromKey(date, timeOf(s, date, id)[1]).getTime() + 5 * 60000);
+  const end = fromKey(date, timeOf(s, date, id)[1]), onTime = now <= new Date(end.getTime() + 5 * 60000);
   const pts = POINTS.activity + (onTime ? POINTS.onTime : 0);
   const day = (s.days[date] ||= {});
-  (day.done ||= {})[id] = { at: hm(now), pts, onTime };
+  (day.done ||= {})[id] = { at: hm(now), pts, onTime, left: Math.max(0, Math.floor((end - now) / 60000)) };
   if (s.focus?.id === id) endFocus(s, now);
   return pts;
 }
@@ -168,12 +197,20 @@ export function streak(s, today) {
 }
 
 export function totals(s) {
-  const t = { done: 0, onTime: 0, perfect: 0, focus: 0, earned: 0, spent: 0 };
+  const t = { done: 0, onTime: 0, perfect: 0, focus: 0, earned: 0, spent: 0, fast: 0, early: 0, late: 0, sharp: 0, maxDay: 0 }, times = {};
   for (const d of Object.values(s.days)) {
-    for (const x of Object.values(d.done || {})) { t.done++; t.earned += x.pts; if (x.onTime) t.onTime++; }
-    if (d.bonus) { t.perfect++; t.earned += POINTS.perfectDay; }
+    const l = Object.entries(d.done || {});
+    for (const [id, x] of l) {
+      t.done++; t.earned += x.pts; times[id] = (times[id] || 0) + 1;
+      if (x.onTime) t.onTime++;
+      if (x.left >= 5) t.fast++;
+      if (x.at < '09:00') t.early++; else if (x.at >= '19:00') t.late++;
+    }
+    t.maxDay = Math.max(t.maxDay, l.length);
+    if (d.bonus) { t.perfect++; t.earned += POINTS.perfectDay; if (l.every(([, x]) => x.onTime)) t.sharp++; }
     t.focus += d.focus || 0;
   }
+  t.kinds = Object.keys(times).length; t.same = Math.max(0, ...Object.values(times));
   t.earned += Object.keys(s.achievements).length * POINTS.achievement;
   for (const c of s.chests) if (c.opened) t.spent += c.opened.cost;
   t.opened = s.chests.filter((c) => c.opened).length;
@@ -260,53 +297,6 @@ export function endFocus(s, now = new Date()) {
   s.focus = null;
 }
 
-// ---- Alarmas para el calendario del teléfono (.ics) ----
-const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-const icsText = (t) => String(t).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
-const icsAt = (date, time) => `${date.replaceAll('-', '')}T${time.replace(':', '')}00`; // hora local del teléfono
-/** Renglones de máximo 75 bytes, sin partir letras acentuadas. */
-const fold = (line) => {
-  const out = []; let cur = '', size = 0;
-  for (const ch of line) { const n = new TextEncoder().encode(ch).length; if (size + n > 73) { out.push(cur); cur = ' '; size = 1; } cur += ch; size += n; }
-  return [...out, cur].join('\r\n');
-};
-
-export function buildICS(s, now = new Date()) {
-  const today = key(now), stamp = now.toISOString().replace(/[-:]|\.\d+/g, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//LUMI//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:LUMI'];
-  const event = (uid, date, start, end, title, text, extra = []) => lines.push('BEGIN:VEVENT', `UID:${uid}@lumi`, `DTSTAMP:${stamp}`, `DTSTART:${icsAt(date, start)}`, `DTEND:${icsAt(date, end)}`, ...extra,
-    `SUMMARY:${icsText(title)}`, `DESCRIPTION:${icsText(text)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', `DESCRIPTION:${icsText(title)}`, 'END:VALARM', 'END:VEVENT');
-  const rule = (days, until, time) => `RRULE:FREQ=WEEKLY;${until === FOREVER ? '' : `UNTIL=${icsAt(until, time)};`}BYDAY=${[...days].sort().map((d) => BYDAY[d]).join(',')}`;
-  const list = Object.values(s.activities).filter((a) => !a.archived).sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
-  const changed = Object.entries(s.overrides).filter(([d]) => d >= today).sort();
-  const morning = new Set(); let from = null, to = null;
-  const text = (x) => `De ${fmt(x[0])} a ${fmt(x[1])}. Abre LUMI y gana tus puntos.`;
-  for (const a of list) {
-    // Una serie por cada horario distinto de la semana.
-    const series = new Map();
-    for (const d of [...a.weekdays].sort()) { const x = a.byDay?.[d] || [a.start, a.end], k = x.join(); if (!series.has(k)) series.set(k, { x, days: [] }); series.get(k).days.push(d); }
-    const apart = (d) => !!(s.overrides[d]?.del?.includes(a.id) || s.overrides[d]?.at?.[a.id]);
-    for (const { x, days } of series.values()) {
-      const falls = (d) => days.includes(fromKey(d).getDay());
-      let first = a.startDate > today ? a.startDate : today;
-      while (first <= a.endDate && !(falls(first) && !apart(first))) first = addDays(first, 1);
-      if (first > a.endDate) continue;
-      const gone = changed.filter(([d]) => d > first && d <= a.endDate && falls(d) && apart(d)).map(([d]) => `EXDATE:${icsAt(d, x[0])}`);
-      event(series.size > 1 ? `${a.id}-s${days.join('')}` : a.id, first, x[0], x[1], a.name, text(x), [rule(days, a.endDate, x[0]), ...gone]);
-      days.forEach((d) => morning.add(d));
-      if (!from || first < from) from = first;
-      if (!to || a.endDate > to) to = a.endDate;
-    }
-    // Días sueltos: asignados a mano o con la hora cambiada.
-    for (const [d, o] of changed) if ((o.add?.includes(a.id) || o.at?.[a.id]) && planned(s, d).includes(a.id)) { const x = timeOf(s, d, a.id); event(`${a.id}-${d}`, d, x[0], x[1], a.name, text(x)); }
-  }
-  if (from) {
-    const m = s.settings.morning, end = mins(m) + 5 < 1440 ? `${pad(Math.floor((mins(m) + 5) / 60))}:${pad((mins(m) + 5) % 60)}` : '23:59';
-    event('inicio', from, m, end, '¡Buenos días! Empieza tu día con Lumi', 'Abre LUMI y mira tus actividades de hoy.', [rule(morning, to, m)]);
-  }
-  return [...lines, 'END:VCALENDAR', ''].map(fold).join('\r\n');
-}
-
 // ---- Copia de seguridad ----
 export const buildBackup = (s, now = new Date()) => JSON.stringify({ app: 'LUMI', v: 1, saved: now.toISOString(), state: { ...s, focus: null } });
 
@@ -326,6 +316,8 @@ export function readBackup(text, now = new Date()) {
   const num = (n, max = 1e6) => (Number.isFinite(n) ? Math.min(max, Math.max(0, Math.round(n))) : 0);
   const dates = (o) => Object.entries(obj(o)).filter(([d]) => isDate(d));
 
+  const looks = (x) => ({ name: String(x.name).slice(0, 40), image: isPhoto(x.image) || /^pic:[a-z]+$/.test(x.image) ? x.image : 'pic:despertar', color: ['violet', 'sky', 'mint', 'lime', 'yellow', 'orange', 'pink'].includes(x.color) ? x.color : 'violet' });
+
   const p = b.profile, name = String(p.name || '').trim().slice(0, 20);
   if (!name) fail('La copia está incompleta: falta el perfil.');
   out.profile = { name, avatar: num(p.avatar, 7), photo: isPhoto(p.photo) ? p.photo : null };
@@ -334,8 +326,7 @@ export function readBackup(text, now = new Date()) {
   for (const a of Object.values(obj(b.activities))) {
     if (!a || !isId(a.id) || !isDate(a.startDate) || !isDate(a.endDate) || !isTime(a.start) || !isTime(a.end) || !String(a.name || '').trim()) fail('La copia está dañada: una actividad no se puede leer.');
     out.activities[a.id] = {
-      id: a.id, name: String(a.name).slice(0, 40), image: isPhoto(a.image) || /^pic:[a-z]+$/.test(a.image) ? a.image : 'pic:despertar',
-      color: ['violet', 'sky', 'mint', 'lime', 'yellow', 'orange', 'pink'].includes(a.color) ? a.color : 'violet',
+      id: a.id, ...looks(a),
       startDate: a.startDate, endDate: a.endDate, start: a.start, end: a.end, weekdays: [...new Set(arr(a.weekdays))].filter((d) => Number.isInteger(d) && d >= 0 && d < 7), ...(a.archived ? { archived: true } : {}),
     };
     const byDay = Object.entries(obj(a.byDay)).filter(([d, x]) => /^[0-6]$/.test(d) && isSpan(x));
@@ -343,12 +334,13 @@ export function readBackup(text, now = new Date()) {
   }
   const known = (l) => arr(l).filter((id) => Object.hasOwn(out.activities, id));
   const times = (x) => { const l = Object.entries(obj(x)).filter(([id, v]) => Object.hasOwn(out.activities, id) && isSpan(v)); return l.length ? { at: Object.fromEntries(l) } : {}; };
-  for (const [d, o] of dates(b.overrides)) out.overrides[d] = { add: known(o?.add), del: known(o?.del), ...times(o?.at) };
+  const look = (x) => { const l = Object.entries(obj(x)).filter(([id, v]) => Object.hasOwn(out.activities, id) && String(v?.name || '').trim()).map(([id, v]) => [id, looks(v)]); return l.length ? { look: Object.fromEntries(l) } : {}; };
+  for (const [d, o] of dates(b.overrides)) out.overrides[d] = { add: known(o?.add), del: known(o?.del), ...times(o?.at), ...look(o?.look) };
   for (const [d, x] of dates(b.days)) {
     const day = (out.days[d] = {});
     if (x?.plan) day.plan = known(x.plan);
     Object.assign(day, times(x?.at));
-    const done = Object.entries(obj(x?.done)).filter(([id, v]) => Object.hasOwn(out.activities, id) && isTime(v?.at)).map(([id, v]) => [id, { at: v.at, pts: num(v.pts, 100), onTime: !!v.onTime }]);
+    const done = Object.entries(obj(x?.done)).filter(([id, v]) => Object.hasOwn(out.activities, id) && isTime(v?.at)).map(([id, v]) => [id, { at: v.at, pts: num(v.pts, 100), onTime: !!v.onTime, ...(Number.isFinite(v.left) ? { left: num(v.left, 1440) } : {}) }]);
     if (done.length) day.done = Object.fromEntries(done);
     if (x?.bonus) day.bonus = true;
     if (x?.focus) day.focus = num(x.focus, 1440);

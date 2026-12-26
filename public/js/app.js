@@ -120,18 +120,18 @@ const views = {
     } else {
       const [y, m] = ui.month.split('-').map(Number), first = new Date(y, m - 1, 1), pad = (first.getDay() + 6) % 7, n = new Date(y, m, 0).getDate();
       const cells = Array.from({ length: n }, (_, i) => {
-        const k = C.key(new Date(y, m - 1, i + 1)), p = C.progress(s, k), dots = C.planned(s, k).slice(0, 3).map((id) => `<i class="c-${s.activities[id].color}"></i>`).join('');
+        const k = C.key(new Date(y, m - 1, i + 1)), p = C.progress(s, k), dots = p.total ? '<i></i>' : '';
         return `<button class="${k === ui.day ? 'sel' : ''} ${k === today() ? 'today' : ''} ${p.all ? 'all' : ''}" data-act="day" data-k="${k}" ${k === ui.day ? 'aria-current="date"' : ''} aria-label="${longDate(k)}: ${p.all ? 'día completo' : plural(p.total, 'actividad', 'actividades')}"><b>${i + 1}</b><span class="dots">${p.all ? icon('check') : dots}</span></button>`;
       }).join('');
       const plan = C.planned(s, ui.day), past = ui.day < today();
       body = `<div class="cal-card"><div class="cal-top"><button class="round" data-act="month" data-n="-1" aria-label="Mes anterior">${icon('left')}</button><h2>${cap(first.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' }))}</h2><button class="round" data-act="month" data-n="1" aria-label="Mes siguiente">${icon('right')}</button></div>
         <div class="grid7 names">${DAYS.map((d) => `<span aria-label="${d[2]}">${d[1]}</span>`).join('')}</div><div class="grid7 cells">${'<span></span>'.repeat(pad)}${cells}</div></div>
-        <main>${calStrip()}<div class="head"><h1>${ui.day === today() ? 'Hoy' : esc(longDate(ui.day))}</h1><span class="count">${plural(plan.length, 'actividad', 'actividades')}</span></div>
-        ${!past && plan.length ? `<p class="hint left tip-drag">Arrastra ${icon('grip')} para mover una actividad; las demás ajustan su hora. Tócala para poner una hora exacta. Solo cambia este día.</p>` : ''}
+        <main><div class="head"><h1>${ui.day === today() ? 'Hoy' : esc(longDate(ui.day))}</h1><span class="count">${plural(plan.length, 'actividad', 'actividades')}</span></div>
+        ${!past && plan.length ? `<p class="hint left tip-drag">Arrastra ${icon('grip')} para mover una actividad; las demás ajustan su hora. Tócala para editarla. Solo cambia este día.</p>` : ''}
         ${plan.length ? `<ol class="line" ${past ? '' : 'data-sort'}>${plan.map((id) => {
           const a = on(id, ui.day), ok = C.isDone(s, ui.day, id), free = !past && !ok;
           const inside = `<span class="item-pic c-${a.color}">${imgOf(a)}</span><span class="item-txt"><b>${esc(a.name)}</b><small>${past || ok ? (ok ? '¡Lograda!' : 'No se hizo') : `hasta las <span data-end>${C.fmt(a.end)}</span>`}</small></span>`;
-          return `<li ${free ? `data-item="${id}"` : ''}><time>${clockTag(a.start)}</time><div class="item ${ok ? 'ok' : ''}">${free ? `<button class="item-main" data-act="hour" data-id="${id}">${inside}</button><button class="grip" data-act="grip" data-id="${id}" aria-label="Mover ${esc(a.name)}. Usa las flechas arriba y abajo.">${icon('grip')}</button>` : inside}</div></li>`;
+          return `<li ${free ? `data-item="${id}"` : ''}><time>${clockTag(a.start)}</time><div class="item ${ok ? 'ok' : ''}">${free ? `<button class="item-main" data-act="editDay" data-id="${id}" data-day="${ui.day}">${inside}</button><button class="grip" data-act="editDay" data-id="${id}" data-day="${ui.day}" aria-label="Mover ${esc(a.name)}. Usa las flechas arriba y abajo.">${icon('grip')}</button>` : inside}</div></li>`;
         }).join('')}</ol>` : `<div class="empty"><p>${past ? 'Este día no tuvo actividades.' : 'Nada planeado para este día.'}</p></div>`}
         ${past ? '' : `<button class="btn wide" data-act="assign" data-day="${ui.day}">${icon('plus')} Asignar actividades</button>`}</main>`;
     }
@@ -152,7 +152,7 @@ const views = {
     <main><section class="card"><div class="cal-top"><button class="round soft" data-act="week" data-n="-1" aria-label="Semana anterior">${icon('left')}</button><h2>${C.fromKey(mon).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })} al ${C.fromKey(week[6].k).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</h2><button class="round soft" data-act="week" data-n="1" aria-label="Semana siguiente" ${ui.week >= 0 ? 'disabled' : ''}>${icon('right')}</button></div>
       <div class="bars">${week.map((w) => `<button data-act="bar" data-k="${w.k}" aria-pressed="${ui.bar === w.k}" aria-label="${w.name}: ${w.done} de ${w.total}" title="${w.name}: ${w.done} de ${w.total}" class="${w.future ? 'future' : ''}"><em>${w.total && !w.future ? w.done : ''}</em><span class="track" style="height:${(w.total / max) * 100}%"><i style="height:${w.total ? (w.done / w.total) * 100 : 0}%"></i></span><small class="${w.k === today() ? 'now-d' : ''}">${w.l}</small></button>`).join('')}</div>
       <p class="hint">${sel ? `${sel.name}: lograste ${sel.done} de ${sel.total}.` : 'Morado es lo que lograste. Toca un día para ver más.'}</p></section>
-      <div class="kpis"><div class="kpi c-orange">${badgePic('fuego')}<b>${C.streak(s, today())}</b><span>días de racha</span><small>Tu mejor: ${s.best}</small></div><div class="kpi c-yellow">${badgePic('sol')}<b>${t.perfect}</b><span>días completos</span></div><div class="kpi c-sky">${badgePic('reloj')}<b>${t.focus}</b><span>minutos de enfoque</span></div><div class="kpi c-pink">${badgePic('check')}<b>${t.done}</b><span>actividades logradas</span></div></div>
+      <div class="kpis"><div class="kpi c-orange">${badgePic('kracha')}<b>${C.streak(s, today())}</b><span>días de racha</span><small>Tu mejor: ${s.best}</small></div><div class="kpi c-yellow">${badgePic('kdias')}<b>${t.perfect}</b><span>días completos</span></div><div class="kpi c-sky">${badgePic('kfoco')}<b>${t.focus}</b><span>minutos de enfoque</span></div><div class="kpi c-pink">${badgePic('khechas')}<b>${t.done}</b><span>actividades logradas</span></div></div>
       <section class="card"><h2>Lo que mejor te sale</h2>${rows.length ? `<p class="hint left">Últimos 30 días${best[1] ? `. Tu mejor momento es la ${best[0]}.` : ''}</p><ul class="tops">${rows.map(([id, c]) => { const a = s.activities[id]; return `<li><span class="item-pic c-${a.color}">${imgOf(a)}</span><div><b>${esc(a.name)}</b><span class="meter"><i style="width:${(c[0] / c[1]) * 100}%"></i></span></div><em>${c[0]} de ${c[1]}</em></li>`; }).join('')}</ul>` : '<p class="muted">Completa tu primera actividad y aquí verás tus favoritas.</p>'}</section></main>`;
   },
 
@@ -167,13 +167,12 @@ const views = {
         const got = (a) => !!s.achievements[a.id], n = C.ACHIEVEMENTS.filter(got).length, all = C.ACHIEVEMENTS.length, l = C.ACHIEVEMENTS.filter((a) => ui.logros === 'todos' || got(a) === (ui.logros === 'si'));
         return `<div class="head"><h1>Mis logros</h1><span class="count">${n} de ${all}</span></div>
         <div class="chips" role="group" aria-label="Filtrar logros">${[['todos', 'Todos', all], ['si', 'Ganados', n], ['no', 'Por ganar', all - n]].map(([k, x, c]) => `<button data-act="logros" data-k="${k}" aria-pressed="${ui.logros === k}">${x} <i>${c}</i></button>`).join('')}</div>
-        ${l.length ? `<ul class="badges">${l.map((a) => { const v = Math.min(a.goal, t[a.stat]); return `<li class="${got(a) ? '' : 'locked'}"><button data-act="badge" data-id="${a.id}"><span class="hex c-${a.color}">${badgePic(a.icon)}</span><b>${a.name}</b><small>${a.desc}</small>${got(a) ? '' : `<span class="meter"><i style="width:${(v / a.goal) * 100}%"></i></span><small>${v} de ${a.goal}</small>`}</button></li>`; }).join('')}</ul>` : `<div class="empty"><p>${ui.logros === 'si' ? 'Aún no hay logros. Completa tu primera actividad y gana uno.' : '¡Ya los ganaste todos!'}</p></div>`}`;
+        ${l.length ? `<ul class="badges">${l.map((a) => { const v = Math.min(a.goal, t[a.stat]); return `<li class="${got(a) ? '' : 'locked'}"><button data-act="badge" data-id="${a.id}"><span class="hex c-${a.color}">${badgePic(a.id)}</span><b>${a.name}</b><small>${a.desc}</small>${got(a) ? '' : `<span class="meter"><i style="width:${(v / a.goal) * 100}%"></i></span><small>${v} de ${a.goal}</small>`}</button></li>`; }).join('')}</ul>` : `<div class="empty"><p>${ui.logros === 'si' ? 'Aún no hay logros. Completa tu primera actividad y gana uno.' : '¡Ya los ganaste todos!'}</p></div>`}`;
       },
       ajustes: () => `<div class="head"><h1>Ajustes</h1></div><section class="card set">
         <label class="row">${icon('sound')}<span><b>Sonidos</b><small>Campanitas y fanfarrias</small></span><input type="checkbox" role="switch" data-ch="sound" ${s.settings.sound ? 'checked' : ''}></label>
         <label class="row">${icon('bell')}<span><b>Avisos de LUMI</b><small>Mientras la app esté abierta</small></span><input type="checkbox" role="switch" data-ch="notify" ${s.settings.notify ? 'checked' : ''}></label>
         <label class="row">${icon('clock')}<span><b>Aviso de inicio del día</b><small>${C.fmt(s.settings.morning)}</small></span><input type="time" data-ch="morning" value="${s.settings.morning}"></label></section>
-        ${calStrip(true)}
         ${device.standalone() ? '' : `<button class="btn ghost wide" data-act="install">${icon('phone')} Instalar LUMI en el teléfono</button>`}
         <button class="btn ghost wide" data-act="profile">${icon('edit')} Cambiar nombre y foto</button>
         <button class="btn ghost wide" data-act="library">${icon('cal')} Editar mis actividades</button>
@@ -184,13 +183,6 @@ const views = {
     return `<header class="world w-per"><div class="topbar"><h1 class="title">Mi perfil</h1>${pills()}</div><div class="who">${ring(p, face())}<h2>${esc(s.profile.name)}</h2><p>${t.levelName}, nivel ${t.level}</p><div class="xp" role="img" aria-label="Faltan ${t.toNext} puntos para subir de nivel"><i style="width:${t.levelPct * 100}%"></i></div><small>${t.toNext} puntos para el nivel ${t.level + 1}</small></div>${seg}</header><main>${body}</main>`;
   },
 };
-
-/** Pasar las alarmas al calendario: se invita una vez; después queda solo en Ajustes. */
-function calStrip(always) {
-  if (!Object.values(s.activities).some((a) => !a.archived) || (s.settings.cal && !always)) return '';
-  const [x, d] = s.settings.cal ? ['Alarmas del calendario', 'Pasar mis horarios al teléfono'] : ['Activa tus alarmas', 'Para que suenen aunque LUMI esté cerrada'];
-  return `<button class="chest-strip alarm" data-act="alarms"><i class="bell">${icon('bell')}</i><span><b>${x}</b><small>${d}</small></span>${icon('right')}</button>`;
-}
 
 const clockTag = (h) => C.fmt(h).replace(' ', '<small>') + '</small>';
 function row(a) {
@@ -222,7 +214,7 @@ async function celebrate(events) {
     const perfect = queue.some((e) => e.type === 'perfect'), got = queue.filter((e) => e.type === 'achievement').map((e) => C.ACHIEVEMENTS.find((a) => a.id === e.id)), chests = queue.some((e) => e.type === 'chests');
     queue = [];
     if (perfect) await party(`<div class="party-lumi">${lumi('fiesta')}</div><h1>¡Día completo!</h1><p>Terminaste todo lo de hoy, ${esc(s.profile.name)}.</p><p class="plus">+${C.POINTS.perfectDay} puntos</p>`, 'yellow', got.length || chests ? 'Seguir' : '¡Genial!', 'fanfare');
-    if (got.length) await party(`<div class="won">${got.slice(0, 3).map((a) => `<span class="hex big c-${a.color}">${badgePic(a.icon)}</span>`).join('')}</div><h1>${got.length > 1 ? '¡Nuevos logros!' : '¡Nuevo logro!'}</h1>${got.map((a) => `<p><b>${a.name}</b><br>${a.desc}</p>`).join('')}<p class="plus">+${C.POINTS.achievement * got.length} puntos</p>`, 'pink', 'Seguir', got[0].icon);
+    if (got.length) await party(`<div class="won">${got.slice(0, 3).map((a) => `<span class="hex big c-${a.color}">${badgePic(a.id)}</span>`).join('')}</div><h1>${got.length > 1 ? '¡Nuevos logros!' : '¡Nuevo logro!'}</h1>${got.slice(0, 3).map((a) => `<p><b>${a.name}</b><br>${a.desc}</p>`).join('')}${got.length > 3 ? `<p>Y ${got.length - 3} más. Míralos en tu perfil.</p>` : ''}<p class="plus">+${C.POINTS.achievement * got.length} puntos</p>`, 'pink', 'Seguir', got[0].song);
     if (chests) await chestRoom();
   }
   celebrate.busy = false;
@@ -271,7 +263,7 @@ function chestRoom() {
 let wake;
 function focusRoom() {
   if (!s.focus || $('dialog.focus')) return;
-  const a = s.activities[s.focus.id]; let rang = C.focusLeft(s.focus) <= 0, said = Date.now();
+  const a = on(s.focus.id, s.focus.date); let rang = C.focusLeft(s.focus) <= 0, said = Date.now();
   const d = layer(`<div class="full-in"><div class="bar"><button class="round" data-f="out" aria-label="Salir del enfoque">${icon('x')}</button><h2>${esc(a.name)}</h2><span class="round ghosty"></span></div>
     <div class="dial"><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="108" class="dt"/><circle cx="120" cy="120" r="108" class="dp" transform="rotate(-90 120 120)" pathLength="100" stroke-dasharray="100 100"/></svg><div class="dial-pic">${imgOf(a)}</div></div>
     <p class="clock" role="timer"></p><div class="coach">${lumi('feliz')}<p class="bubble"><span>${T.during()}</span></p></div>
@@ -315,60 +307,74 @@ function detail(id) {
   const a = on(id), ok = C.isDone(s, today(), id);
   layer(`<div class="sheet-in"><div class="detail-pic c-${a.color}">${imgOf(a)}</div><h2>${esc(a.name)}</h2><p class="muted">${C.fmt(a.start)} a ${C.fmt(a.end)}</p>
     ${ok ? '<p class="okline">¡Ya la lograste hoy!</p>' : `<button class="btn" data-act="focus" data-id="${id}">${icon('play')} Empezar con reloj</button><button class="btn lime" data-act="done" data-id="${id}">${icon('check')} Ya la hice</button>`}
-    <div class="two"><button class="btn ghost" data-act="edit" data-id="${id}">${icon('edit')} Editar</button>${ok ? `<button class="btn ghost" data-act="undo" data-id="${id}">${icon('x')} Desmarcar</button>` : `<button class="btn ghost" data-act="skip" data-id="${id}">${icon('x')} Quitar de hoy</button>`}</div></div>`);
+    <div class="two"><button class="btn ghost" data-act="editDay" data-id="${id}" data-day="${today()}">${icon('edit')} Editar</button>${ok ? `<button class="btn ghost" data-act="undo" data-id="${id}">${icon('x')} Desmarcar</button>` : `<button class="btn ghost" data-act="skip" data-id="${id}">${icon('x')} Quitar de hoy</button>`}</div></div>`);
 }
 
-function form(id) {
+/** Crea o edita una actividad. Con `day`, los cambios valen solo para esa fecha. */
+function form(id, day) {
   const now = new Date(), st = Math.min(23 * 60, Math.ceil((now.getHours() * 60 + now.getMinutes()) / 30) * 30), t = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   const base = ui.tab === 'cal' && ui.day > today() ? ui.day : today();
-  const a = id ? structuredClone(s.activities[id]) : { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: '', image: 'pic:' + ACT_IDS[0], color: actColor(ACT_IDS[0]), startDate: base, endDate: C.FOREVER, start: t(st), end: t(st + 30), weekdays: [0, 1, 2, 3, 4, 5, 6] };
+  const a = id ? structuredClone(day ? on(id, day) : s.activities[id]) : { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: '', image: 'pic:' + ACT_IDS[0], color: actColor(ACT_IDS[0]), startDate: base, endDate: C.FOREVER, start: t(st), end: t(st + 30), weekdays: [0, 1, 2, 3, 4, 5, 6] };
   const ends = a.endDate !== C.FOREVER, times = structuredClone(a.byDay || {});
   let auto = !id;
-  const d = layer(`<form class="sheet-in form" novalidate><div class="bar"><h2>${id ? 'Editar actividad' : 'Nueva actividad'}</h2><button type="button" class="round soft" data-act="close" aria-label="Cerrar">${icon('x')}</button></div>
-    <div class="preview"></div>
+  const hours = `<div class="two" data-base><label class="field"><span>Empieza</span><input type="time" name="start" value="${a.start}"></label><label class="field"><span>Termina</span><input type="time" name="end" value="${a.end}"></label></div>`;
+  const d = layer(`<form class="sheet-in form" novalidate><div class="bar"><div><h2>${id ? 'Editar actividad' : 'Nueva actividad'}</h2>${id ? `<p class="muted">${day ? `Solo ${day === today() ? 'hoy' : 'el ' + longDate(day).toLowerCase()}` : 'Cambia en todos los días'}</p>` : ''}</div><button type="button" class="round soft" data-act="close" aria-label="Cerrar">${icon('x')}</button></div>
+    <div class="preview"></div>${day ? hours : ''}
     <div class="two"><label class="btn ghost file">${icon('camera')} Tomar foto<input type="file" accept="image/*" capture="environment" data-file></label><label class="btn ghost file">${icon('image')} Subir imagen<input type="file" accept="image/*" data-file></label></div>
     <div class="picks" role="group" aria-label="Elige una imagen">${ACT_IDS.map((k) => `<button type="button" data-pic="${k}" class="c-${actColor(k)}" aria-label="${actName(k)}">${actPic(k)}</button>`).join('')}</div>
     <label class="field"><span>Nombre</span><input name="name" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Por ejemplo: Lavar dientes" value="${esc(a.name)}"></label>
     <div class="field"><span>Color</span><div class="colors">${Object.entries(COLORS).map(([c, n]) => `<button type="button" data-color="${c}" class="c-${c}" aria-label="${n}">${icon('check')}</button>`).join('')}</div></div>
-    <div class="field"><span>Se repite</span><div class="week">${DAYS.map((w) => `<button type="button" data-wd="${w[0]}" aria-label="${w[2]}">${w[1]}</button>`).join('')}</div><small class="wd-hint"></small></div>
-    <div class="two" data-base><label class="field"><span>Empieza</span><input type="time" name="start" value="${a.start}"></label><label class="field"><span>Termina</span><input type="time" name="end" value="${a.end}"></label></div>
+    ${day ? '' : `<div class="field" data-repeat><span>Se repite</span><div class="week">${DAYS.map((w) => `<button type="button" data-wd="${w[0]}" aria-label="${w[2]}">${w[1]}</button>`).join('')}</div><small class="wd-hint"></small></div>
+    ${hours}
     <label class="opt" data-vary-row><input type="checkbox" name="vary" ${a.byDay ? 'checked' : ''}><span><b>Horario distinto cada día</b><small>Por ejemplo, lunes a las 4 y sábado a las 10</small></span></label>
     <div class="by-day" hidden></div>
     <label class="opt"><input type="checkbox" name="dated" ${ends ? 'checked' : ''}><span><b>Usar fechas de inicio y fin</b><small>Si no, se repite sin fecha límite</small></span></label>
-    <div class="two" data-dates><label class="field"><span>Fecha de inicio</span><input type="date" name="startDate" value="${a.startDate}"></label><label class="field"><span>Fecha de fin</span><input type="date" name="endDate" value="${ends ? a.endDate : C.addDays(a.startDate > base ? a.startDate : base, 30)}"></label></div>
-    <p class="error" role="alert"></p><button class="btn">${id ? 'Guardar cambios' : 'Crear actividad'}</button>${id ? `<button type="button" class="btn text-danger" data-del>${icon('trash')} Eliminar actividad</button>` : ''}</form>`, 'sheet tall');
+    <div class="two" data-dates><label class="field"><span>Fecha de inicio</span><input type="date" name="startDate" value="${a.startDate}"></label><label class="field"><span>Fecha de fin</span><input type="date" name="endDate" value="${ends ? a.endDate : C.addDays(a.startDate > base ? a.startDate : base, 30)}"></label></div>`}
+    <p class="error" role="alert"></p><button class="btn">${day ? 'Guardar solo este día' : id ? 'Guardar cambios' : 'Crear actividad'}</button>
+    ${day ? `${C.changedOn(s, day, id) ? '<button type="button" class="btn ghost" data-normal>Volver a como es siempre</button>' : ''}<div class="two"><button type="button" class="btn ghost" data-act="edit" data-id="${id}">${icon('cal')} Editar todos</button><button type="button" class="btn ghost" data-off>${icon('x')} Quitar del día</button></div>`
+    : id ? `<button type="button" class="btn text-danger" data-del>${icon('trash')} Eliminar actividad</button>` : ''}</form>`, 'sheet tall');
   const f = $('form', d), err = $('.error', d);
   const paint = () => {
     $('.preview', d).className = `preview c-${a.color}`; $('.preview', d).innerHTML = imgOf(a);
     d.querySelectorAll('[data-pic]').forEach((b) => b.setAttribute('aria-pressed', a.image === 'pic:' + b.dataset.pic));
     d.querySelectorAll('[data-color]').forEach((b) => b.setAttribute('aria-pressed', a.color === b.dataset.color));
-    d.querySelectorAll('[data-wd]').forEach((b) => b.setAttribute('aria-pressed', a.weekdays.includes(+b.dataset.wd)));
-    const dated = f.dated.checked, days = DAYS.filter((w) => a.weekdays.includes(w[0])), vary = f.vary.checked && days.length > 0;
+    if (day) return;
+    d.querySelectorAll('.week [data-wd]').forEach((b) => b.setAttribute('aria-pressed', a.weekdays.includes(+b.dataset.wd)));
+    const dated = f.dated.checked, days = DAYS.filter((w) => a.weekdays.includes(w[0])), vary = f.vary.checked;
     $('.wd-hint', d).textContent = !days.length ? 'Sin repetir: asígnala tú desde el calendario.' : (days.length === 7 ? 'Todos los días' : 'Solo los días marcados') + (dated ? ', entre las fechas que elijas.' : '.');
-    $('[data-dates]', d).hidden = !dated; $('[data-vary-row]', d).hidden = !days.length; $('[data-base]', d).hidden = vary;
+    $('[data-dates]', d).hidden = !dated; $('[data-repeat]', d).hidden = $('[data-base]', d).hidden = vary;
     const box = $('.by-day', d); box.hidden = !vary;
-    box.innerHTML = vary ? days.map(([w, , n]) => { const x = (times[w] ||= [f.start.value, f.end.value]); return `<div><b>${n.slice(0, 3)}</b><input type="time" data-t="${w}" data-i="0" aria-label="${n}, empieza" value="${x[0]}"><input type="time" data-t="${w}" data-i="1" aria-label="${n}, termina" value="${x[1]}"></div>`; }).join('') : '';
+    box.innerHTML = vary ? `<p class="muted">Marca los días que se usarán y pon su hora.</p>${DAYS.map(([w, , n]) => { const x = (times[w] ||= [f.start.value, f.end.value]), use = a.weekdays.includes(w); return `<div class="${use ? '' : 'rest'}"><button type="button" data-wd="${w}" aria-pressed="${use}" aria-label="Usar ${n.toLowerCase()}">${n.slice(0, 3)}</button>${use ? `<input type="time" data-t="${w}" data-i="0" aria-label="${n}, empieza" value="${x[0]}"><input type="time" data-t="${w}" data-i="1" aria-label="${n}, termina" value="${x[1]}">` : '<span>Este día no</span>'}</div>`; }).join('')}` : '';
   };
-  f.dated.onchange = f.vary.onchange = () => { play('tap'); paint(); };
-  $('.by-day', d).onchange = (e) => {
+  if (!day) f.dated.onchange = f.vary.onchange = () => { play('tap'); paint(); };
+  if (!day) $('.by-day', d).onchange = (e) => {
     const { t: w, i } = e.target.dataset, x = times[w]; x[i] = e.target.value;
     if (i === '0' && x[0] && C.mins(x[1] || '00:00') <= C.mins(x[0])) { x[1] = t(Math.min(1439, C.mins(x[0]) + 30)); e.target.nextElementSibling.value = x[1]; }
   };
   f.name.oninput = () => { auto = !f.name.value; };
   f.start.onchange = () => { if (f.start.value && C.mins(f.end.value || '00:00') <= C.mins(f.start.value)) f.end.value = t(Math.min(1439, C.mins(f.start.value) + 30)); };
-  f.startDate.onchange = () => { if (f.startDate.value && f.endDate.value < f.startDate.value) f.endDate.value = C.addDays(f.startDate.value, 30); };
+  if (!day) f.startDate.onchange = () => { if (f.startDate.value && f.endDate.value < f.startDate.value) f.endDate.value = C.addDays(f.startDate.value, 30); };
   d.querySelectorAll('[data-file]').forEach((i) => (i.onchange = async () => { const file = i.files[0]; i.value = ''; if (!file) return; err.textContent = ''; try { const r = await crop(file); if (r) { a.image = r; paint(); play('start'); } } catch (e) { err.textContent = e.message; } }));
   d.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.pic) { a.image = 'pic:' + b.dataset.pic; a.color = actColor(b.dataset.pic); if (auto) f.name.value = actName(b.dataset.pic); play('tap'); paint(); }
     if (b.dataset.color) { a.color = b.dataset.color; play('tap'); paint(); }
-    if (b.dataset.wd) { const w = +b.dataset.wd; a.weekdays = a.weekdays.includes(w) ? a.weekdays.filter((x) => x !== w) : [...a.weekdays, w]; play('tap'); paint(); }
+    if (b.dataset.wd) { const w = +b.dataset.wd; a.weekdays = a.weekdays.includes(w) ? a.weekdays.filter((x) => x !== w) : [...a.weekdays, w]; play('tap'); paint(); $(`.by-day [data-wd="${w}"]`, d)?.focus(); }
+    if ('off' in b.dataset) { shut(d); play('off'); ui.greet = null; commit(() => C.assign(s, day, id, false)); toast('La quité solo de ese día.', 'calma'); }
+    if ('normal' in b.dataset) { shut(d); play('start'); ui.greet = null; commit(() => C.setDay(s, day, id, null)); toast('Volvió a ser como siempre.'); }
     if ('del' in b.dataset && await ask('¿Eliminar actividad?', `"${a.name}" ya no aparecerá en ningún día. Tus puntos y tu historial se quedan.`, 'Eliminar')) { shut(d); commit(() => { s.activities[id].archived = true; }); toast('Actividad eliminada.', 'calma'); }
   });
   f.onsubmit = (e) => {
     e.preventDefault();
-    const old = id && s.activities[id], dated = f.dated.checked, days = DAYS.filter((w) => a.weekdays.includes(w[0])), vary = f.vary.checked && days.length > 0;
-    [a.start, a.end] = vary ? times[days[0][0]] : [f.start.value, f.end.value];
+    if (day) {
+      const x = { name: f.name.value.trim(), image: a.image, color: a.color, start: f.start.value, end: f.end.value };
+      const no = !x.name ? ['Escribe el nombre de la actividad.', f.name] : !x.start || x.end <= x.start ? ['Revisa las horas. Debe terminar después de empezar.', f.start] : null;
+      if (no) { err.textContent = no[0]; no[1].focus(); play('no'); return; }
+      shut(d); play('start'); ui.greet = null; commit(() => C.setDay(s, day, id, x));
+      return toast('Listo, cambió solo ese día.');
+    }
+    const old = id && s.activities[id], dated = f.dated.checked, days = DAYS.filter((w) => a.weekdays.includes(w[0])), vary = f.vary.checked;
+    [a.start, a.end] = vary && days.length ? times[days[0][0]] : [f.start.value, f.end.value];
     // Sin fechas: empieza hoy (o cuando ya había empezado) y no termina.
     [a.startDate, a.endDate] = dated ? [f.startDate.value, f.endDate.value] : [a.startDate && a.startDate < today() ? a.startDate : today(), C.FOREVER];
     delete a.byDay;
@@ -376,7 +382,7 @@ function form(id) {
     if (own.length) a.byDay = Object.fromEntries(own);
     a.name = f.name.value.trim();
     const wrong = vary && days.find(([w]) => !times[w][0] || !times[w][1] || times[w][1] <= times[w][0]);
-    const bad = !a.name ? ['Escribe el nombre de la actividad.', f.name] : dated && (!a.startDate || !a.endDate) ? ['Elige las dos fechas.', f.startDate] : a.endDate < a.startDate ? ['La fecha de fin debe ser después del inicio.', f.endDate] : wrong ? [`${wrong[2]}: revisa las horas. Debe terminar después de empezar.`, $(`[data-t="${wrong[0]}"]`, d)] : !a.start || !a.end ? ['Elige las dos horas.', f.start] : a.end <= a.start ? ['La hora en que termina debe ser después de la que empieza.', f.end] : null;
+    const bad = !a.name ? ['Escribe el nombre de la actividad.', f.name] : vary && !days.length ? ['Marca al menos un día.', $('.by-day button', d)] : dated && (!a.startDate || !a.endDate) ? ['Elige las dos fechas.', f.startDate] : a.endDate < a.startDate ? ['La fecha de fin debe ser después del inicio.', f.endDate] : wrong ? [`${wrong[2]}: revisa las horas. Debe terminar después de empezar.`, $(`[data-t="${wrong[0]}"]`, d)] : !a.start || !a.end ? ['Elige las dos horas.', f.start] : a.end <= a.start ? ['La hora en que termina debe ser después de la que empieza.', f.end] : null;
     if (bad) { err.textContent = bad[0]; bad[1].focus(); play('no'); return; }
     shut(d); play('start'); ui.greet = null;
     const moved = old && JSON.stringify([old.start, old.end, old.byDay]) !== JSON.stringify([a.start, a.end, a.byDay]);
@@ -385,24 +391,6 @@ function form(id) {
   };
   if (auto) f.name.value = actName(ACT_IDS[0]);
   paint();
-}
-
-/** Hora exacta de una actividad en el día elegido del calendario. */
-function hourSheet(id) {
-  const day = ui.day, a = on(id, day), own = !!s.overrides[day]?.at?.[id];
-  const d = layer(`<form class="sheet-in form" novalidate><div class="bar"><div><h2>${esc(a.name)}</h2><p class="muted">${longDate(day)}</p></div><button type="button" class="round soft" data-act="close" aria-label="Cerrar">${icon('x')}</button></div>
-    <div class="two"><label class="field"><span>Empieza</span><input type="time" name="start" value="${a.start}"></label><label class="field"><span>Termina</span><input type="time" name="end" value="${a.end}"></label></div>
-    <p class="error" role="alert"></p><button class="btn">Guardar solo para este día</button>${own ? '<button type="button" class="btn ghost" data-normal>Volver a su hora de siempre</button>' : ''}
-    <div class="two"><button type="button" class="btn ghost" data-act="edit" data-id="${id}">${icon('edit')} Editar</button><button type="button" class="btn ghost" data-act="unassign" data-id="${id}">${icon('x')} Quitar del día</button></div></form>`);
-  const f = $('form', d), len = C.mins(a.end) - C.mins(a.start);
-  f.start.onchange = () => { if (f.start.value) f.end.value = C.toHM(Math.min(1439, C.mins(f.start.value) + len)); };
-  const keep = (x) => { shut(d); play('start'); ui.greet = null; commit(() => C.setTimes(s, day, { [id]: x })); };
-  f.onsubmit = (e) => {
-    e.preventDefault();
-    if (!f.start.value || !f.end.value || f.end.value <= f.start.value) { $('.error', d).textContent = 'Revisa las horas. Debe terminar después de empezar.'; return play('no'); }
-    keep([f.start.value, f.end.value]);
-  };
-  const n = $('[data-normal]', d); if (n) n.onclick = () => { const r = s.activities[id]; keep(r.byDay?.[C.fromKey(day).getDay()] || [r.start, r.end]); };
 }
 
 // ---------- Arrastrar en el calendario ----------
@@ -439,7 +427,7 @@ document.addEventListener('pointerdown', (e) => {
     if (ev.pointerId !== e.pointerId) return;
     cancelAnimationFrame(raf); g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', end); g.removeEventListener('pointercancel', end);
     drag = null; if (!me.moved) return;
-    // El clic que sigue a soltar no debe abrir la hoja de hora.
+    // El clic que sigue a soltar no debe abrir la edición.
     const eat = (c) => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, true), 60);
     if (ev.type === 'pointercancel') render(); else moveTo(li.dataset.item, me.to);
   };
@@ -498,17 +486,6 @@ async function turnOn() {
   if (r === 'denied') toast('El permiso está bloqueado. Actívalo en los ajustes del teléfono.', 'piensa');
   if (r === 'unsupported') toast('Este navegador no permite avisos. Prueba con Chrome o Safari.', 'piensa');
 }
-function alarmSheet() {
-  const again = !!s.settings.cal, ios = device.isIOS;
-  const steps = [...(again ? ['Borra el calendario LUMI anterior, para no repetir alarmas.'] : []), 'Toca el botón de abajo.', ios ? 'Abre el archivo con Calendario y elige "Agregar todos".' : 'Abre el archivo LUMI con tu app de calendario.', 'Guárdalo en un calendario nuevo llamado LUMI.'];
-  const d = layer(`<div class="sheet-in center"><div class="mini-lumi">${lumi('feliz')}</div><h2>${again ? 'Alarmas del calendario' : 'Activa tus alarmas'}</h2><p class="muted">Tu calendario te avisará al empezar el día y en cada actividad, aunque LUMI esté cerrada. Hazlo con ayuda de un adulto.</p><ol class="how">${steps.map((x) => `<li>${x}</li>`).join('')}</ol><button class="btn" data-send>${icon('bell')} Pasar a mi calendario</button><button class="btn ghost" data-act="close">Ahora no</button></div>`);
-  $('[data-send]', d).onclick = async () => {
-    const r = await device.sendFile(C.buildICS(s), 'LUMI.ics', 'text/calendar');
-    if (r === 'cancelled') return;
-    s.settings.cal = true; save(); shut(d); render();
-    toast(r === 'saved' ? 'Descargué el archivo LUMI. Ábrelo para agregar las alarmas.' : '¡Listo! Revisa que estén en tu calendario.', 'fiesta');
-  };
-}
 // ---------- Copia de seguridad ----------
 const restoreButton = (text) => `<label class="btn ghost file">${icon('up')} ${text}<input type="file" accept=".json,application/json" data-ch="restore"></label>`;
 async function backup() {
@@ -524,8 +501,8 @@ async function restore(file) {
   const t = C.totals(c.state), n = Object.values(c.state.activities).filter((a) => !a.archived).length;
   const what = `Copia de ${c.state.profile.name}${c.saved ? `, del ${longDate(c.saved).toLowerCase()}` : ''}: ${plural(n, 'actividad', 'actividades')}, ${plural(t.wallet, 'punto')} y ${plural(t.prizes, 'premio')}.`;
   if (!await ask('¿Recuperar esta copia?', s.profile ? `${what} Reemplazará todo lo que hay ahora en este teléfono.` : what, 'Recuperar')) return;
-  // Los permisos y las alarmas pertenecen a este teléfono, no a la copia.
-  Object.assign(c.state.settings, { notify: s.settings.notify, cal: s.settings.cal, backup: c.saved && c.saved <= today() ? c.saved : null });
+  // Los permisos pertenecen a este teléfono, no a la copia.
+  Object.assign(c.state.settings, { notify: s.settings.notify, backup: c.saved && c.saved <= today() ? c.saved : null });
   s = c.state; setSound(s.settings.sound); queue = [];
   Object.assign(ui, { tab: 'hoy', day: today(), month: today().slice(0, 7), week: 0, bar: null, greet: null }); shownTab = null;
   commit(null, 1500); play('fanfare'); confetti(0.5, 0.3, 100); toast('¡Todo está de vuelta!', 'fiesta');
@@ -553,30 +530,27 @@ function wireWho(root, p) {
 const START = [['despertar', '07:00', '07:15', 0], ['desayuno', '07:15', '07:40', 1], ['dientes', '07:40', '07:50', 1], ['escuela', '08:00', '13:00', 0, 1], ['comer', '14:00', '14:40', 0], ['tarea', '16:00', '16:40', 1, 1], ['jugar', '17:00', '18:00', 1], ['ordenar', '18:30', '18:45', 1], ['bano', '19:00', '19:20', 0], ['leer', '20:00', '20:15', 0], ['dormir', '20:30', '20:45', 1]];
 function welcome(step = 0, p = { name: '', avatar: 0, photo: null }, picks = new Set(START.filter((x) => x[3]).map((x) => x[0]))) {
   const go = (n) => { play('start'); welcome(n, p, picks); };
-  const bg = ['violet', 'pink', 'yellow', 'sky'][step];
-  const dots = `<div class="steps-dots" role="img" aria-label="Paso ${step + 1} de 4">${[0, 1, 2, 3].map((i) => `<i class="${i === step ? 'on' : ''}"></i>`).join('')}</div>`;
-  app.innerHTML = `<div class="wel bg-${bg}"><div class="wel-art s${step}"><div class="burst"></div>${lumi(['fiesta', 'feliz', 'piensa', 'feliz'][step])}${step === 0 ? ['dientes', 'escuela', 'jugar', 'leer'].map((k, i) => `<span class="float f${i} c-${actColor(k)}">${actPic(k)}</span>`).join('') : ''}</div><form class="wel-card">${dots}${[
+  const bg = ['violet', 'pink', 'yellow'][step];
+  const dots = `<div class="steps-dots" role="img" aria-label="Paso ${step + 1} de 3">${[0, 1, 2].map((i) => `<i class="${i === step ? 'on' : ''}"></i>`).join('')}</div>`;
+  app.innerHTML = `<div class="wel bg-${bg}"><div class="wel-art s${step}"><div class="burst"></div>${lumi(['fiesta', 'feliz', 'piensa'][step])}${step === 0 ? ['dientes', 'escuela', 'jugar', 'leer'].map((k, i) => `<span class="float f${i} c-${actColor(k)}">${actPic(k)}</span>`).join('') : ''}</div><form class="wel-card">${dots}${[
     '<h1 class="logo">LUMI</h1><p class="lead">Hola, soy Lumi, tu luciérnaga. Te acompaño a cumplir tu día, un pasito a la vez.</p><button class="btn">Empezar</button>' + restoreButton('Ya tengo una copia'),
     `<h1>Cuéntame de ti</h1>${whoFields(p)}<p class="error" role="alert"></p><button class="btn">Seguir</button>`,
-    `<h1>¿Qué haces cada día?</h1><p class="muted">Elige con ayuda de un adulto. Después puedes cambiar horarios y fotos.</p><div class="tiles">${START.map(([k, a]) => `<button type="button" class="tile c-${actColor(k)}" data-pick="${k}" aria-pressed="${picks.has(k)}"><span class="tile-pic">${actPic(k)}</span><b>${actName(k)}</b><small>${C.fmt(a)}</small><span class="tick">${icon('check')}</span></button>`).join('')}</div><button class="btn">Seguir</button>`,
-    '<h1>¿Te aviso a tiempo?</h1><p class="lead">Paso tus actividades al calendario del teléfono. Así suena una alarma en cada una, aunque LUMI esté cerrada.</p><button class="btn">Sí, avísame</button><button type="button" class="btn ghost" data-later>Ahora no</button>',
+    `<h1>¿Qué haces cada día?</h1><p class="muted">Elige con ayuda de un adulto. Después puedes cambiar horarios y fotos.</p><div class="tiles">${START.map(([k, a]) => `<button type="button" class="tile c-${actColor(k)}" data-pick="${k}" aria-pressed="${picks.has(k)}"><span class="tile-pic">${actPic(k)}</span><b>${actName(k)}</b><small>${C.fmt(a)}</small><span class="tick">${icon('check')}</span></button>`).join('')}</div><button class="btn">¡Listo!</button>`,
   ][step]}</form></div>`;
-  $('meta[name=theme-color]').content = { violet: '#6A35FF', pink: '#FF5C93', yellow: '#FFD91A', sky: '#38BDFB' }[bg]; scrollTo(0, 0);
+  $('meta[name=theme-color]').content = { violet: '#6A35FF', pink: '#FF5C93', yellow: '#FFD91A' }[bg]; scrollTo(0, 0);
   const f = $('form', app);
   if (step === 1) wireWho(f, p);
   f.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = () => { const k = b.dataset.pick; picks.has(k) ? picks.delete(k) : picks.add(k); play(picks.has(k) ? 'tap' : 'off'); b.setAttribute('aria-pressed', picks.has(k)); }));
-  const end = (notify) => {
+  const end = () => {
     s.profile = p;
     for (const [k, start, fin, , school] of START) if (picks.has(k)) { const id = 'ini-' + k; s.activities[id] = { id, name: actName(k), image: 'pic:' + k, color: actColor(k), startDate: today(), endDate: C.FOREVER, start, end: fin, weekdays: school ? [1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6] }; }
     navigator.storage?.persist?.(); commit(); confetti(0.5, 0.3, 100); play('fanfare');
-    if (notify && picks.size) setTimeout(alarmSheet, 900);
   };
   f.onsubmit = (e) => {
     e.preventDefault();
     if (step === 1) { p.name = $('[name=name]', f).value.trim(); if (!p.name) { $('.error', f).textContent = 'Escribe tu nombre para seguir.'; $('[name=name]', f).focus(); return play('no'); } }
-    if (step === 3) end(true); else go(step + 1);
+    if (step === 2) end(); else go(step + 1);
   };
-  const later = $('[data-later]', f); if (later) later.onclick = () => end(false);
 }
 
 // ---------- Acciones ----------
@@ -590,10 +564,9 @@ const act = {
   undo: async (b) => { const id = b.dataset.id, d = top(); if (!C.canUndo(s, id)) { play('no'); return toast('Ya usaste esos puntos, así que esta se queda como lograda.', 'piensa'); } if (await ask('¿Desmarcar actividad?', 'Volverá a tu lista y se restarán sus puntos.', 'Desmarcar', 'Dejarla como está')) { if (d) shut(d); play('off'); ui.greet = null; commit(() => C.undo(s, id)); } },
   focus: (b) => { const d = top(); if (d) shut(d); const a = on(b.dataset.id); C.startFocus(s, a.id, Math.min(25, C.mins(a.end) - C.mins(a.start))); play('start'); save(); focusRoom(); },
   skip: (b) => { shut(); ui.greet = null; commit(() => C.assign(s, today(), b.dataset.id, false)); toast('La quité solo de hoy.', 'calma'); },
-  unassign: (b) => { shut(); play('off'); ui.greet = null; commit(() => C.assign(s, ui.day, b.dataset.id, false)); toast('La quité solo de este día.', 'calma'); },
-  hour: (b) => { play('tap'); hourSheet(b.dataset.id); }, grip: (b) => { play('tap'); hourSheet(b.dataset.id); },
+  editDay: (b) => { const d = top(); if (d) shut(d); play('tap'); form(b.dataset.id, b.dataset.day); },
   logros: (b) => { ui.logros = b.dataset.k; play('tap'); render(); },
-  badge: (b) => { const a = C.ACHIEVEMENTS.find((x) => x.id === b.dataset.id); play(s.achievements[a.id] ? a.icon : 'locked'); bounce($('.hex', b)); },
+  badge: (b) => { const a = C.ACHIEVEMENTS.find((x) => x.id === b.dataset.id); play(s.achievements[a.id] ? a.song : 'locked'); bounce($('.hex', b)); },
   sing: (b) => { play(b.dataset.id); bounce(b); },
   assign: (b) => { play('tap'); assignSheet(b.dataset.day); },
   day: (b) => { ui.day = b.dataset.k; play('tap'); render(); }, calTab: (b) => { ui.calTab = b.dataset.k; play('tap'); render(); },
@@ -602,7 +575,7 @@ const act = {
   perfilTab: (b) => { ui.perfil = b.dataset.k; play('tap'); render(); }, profile: profileSheet, library: () => { ui.tab = 'cal'; ui.calTab = 'lista'; render(); },
   prize: (b) => { const p = C.PRIZES.find((x) => x.id === b.dataset.id); play(p.id); layer(`<div class="sheet-in center"><button class="prize-big" data-act="sing" data-id="${p.id}" aria-label="Escuchar a ${p.name}">${prizePic(p.id)}</button><h2>${p.name}</h2><p class="muted">Del cofre ${C.CHESTS[p.tier].name}. Tienes ${s.shelf[p.id]}.</p><button class="btn" autofocus data-act="close">Cerrar</button></div>`); },
   install: async () => { if (ui.install) { ui.install.prompt(); await ui.install.userChoice; ui.install = null; } else installHelp(); },
-backup, alarms: () => { play('tap'); alarmSheet(); },
+  backup,
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) act[b.dataset.act](b); });
 document.addEventListener('change', async (e) => {
@@ -635,6 +608,10 @@ function clock() {
   // Si el teléfono pausó la app, avisa de lo que empezó hace 10 minutos o menos.
   const m = C.mins(C.hm(now)), since = first || newDay ? m - 1 : Math.max(seen, m - 10); seen = m;
   if (first) return;
+  const dawn = C.mins(s.settings.morning);
+  if (dawn > since && dawn <= m) {
+    if (document.hidden && s.settings.notify) device.notify('¡Buenos días!', 'Abre LUMI y mira tus actividades de hoy.', 'inicio', './'); else toast('¡Buenos días! Mira lo que toca hoy.');
+  }
   const a = C.planned(s, today()).map((id) => on(id)).findLast((x) => C.mins(x.start) > since && C.mins(x.start) <= m && !C.isDone(s, today(), x.id));
   if (a && !s.focus) {
     ui.greet = null; render(); play('time');
