@@ -1,4 +1,4 @@
-const CACHE = 'lumi-v4';
+const CACHE = 'lumi-v5';
 const SHELL = ['./', 'css/app.css', 'js/app.js', 'js/core.js', 'js/art.js', 'js/sound.js', 'js/device.js', 'js/crop.js', 'js/confetti.js', 'js/db.js', 'js/tips.js', 'manifest.webmanifest', 'fonts/lexend.woff2', 'fonts/bricolage.woff2', 'icons/icon-192.png', 'icons/badge.png'];
 const HOME = self.registration.scope;
 
