@@ -11,6 +11,10 @@ npm start
 
 Abre http://localhost:4173. No hay nada que instalar. Pruebas: `npm test`.
 
+## Personaje
+
+Hay 20 personajes (animales, niñas y niños, un robot y un unicornio) en `public/js/hero.js`. Cada nivel tiene su propia pose y animación; después del nivel 8 se repiten con corona. La foto es opcional y no reemplaza al personaje.
+
 ## Ponerla en un celular
 
 Sube el contenido de `public/` a cualquier hosting de archivos con **HTTPS** (Cloudflare Pages, GitHub Pages, Netlify). Funciona también dentro de una subcarpeta. Después instálala:
