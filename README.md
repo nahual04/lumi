@@ -22,21 +22,19 @@ Una vez abierta la primera vez, funciona sin internet.
 
 ## Avisos
 
-- **LUMI cerrada o teléfono bloqueado:** la app crea un archivo `LUMI.ics` con una alarma al empezar el día y otra en cada actividad. Se agrega al calendario del teléfono, que es quien suena.
-- **LUMI abierta:** avisa la propia app.
-
-El calendario no se actualiza solo. Si cambian los horarios, hay que pasar las alarmas otra vez desde Perfil > Ajustes. Conviene guardarlas en un calendario aparte llamado "LUMI" y borrarlo antes de actualizar. Las alarmas suenan aunque la actividad ya esté hecha.
+LUMI avisa al empezar el día y en cada actividad mientras la app esté abierta. Con la app cerrada no suena nada: para eso haría falta un servidor.
 
 ## Horarios
 
 - Una actividad puede tener un horario distinto cada día de la semana. Sin fechas, se repite sin límite.
+- Editar una actividad desde Hoy o desde un día del calendario cambia solo ese día. Desde "Mis actividades" cambia en todos.
 - En el calendario, arrastrar una actividad cambia solo ese día. Las demás se recorren, conservan su duración y los descansos entre ellas. Lo ya hecho no se mueve.
 
 ## Datos
 
 Actividades, fotos, puntos y premios viven en IndexedDB, en ese teléfono. Si se borra la app o los datos del navegador, se pierden, salvo que haya una copia.
 
-Perfil > Ajustes > **Guardar copia** crea un archivo `LUMI-copia-FECHA.json` con todo, fotos incluidas. Se recupera ahí mismo o desde la bienvenida en un teléfono nuevo, y reemplaza lo que haya. El archivo no está cifrado: contiene el nombre, las fotos y la rutina del niño. Las alarmas del calendario se pasan aparte.
+Perfil > Ajustes > **Guardar copia** crea un archivo `LUMI-copia-FECHA.json` con todo, fotos incluidas. Se recupera ahí mismo o desde la bienvenida en un teléfono nuevo, y reemplaza lo que haya. El archivo no está cifrado: contiene el nombre, las fotos y la rutina del niño.
 
 ## Reglas del juego (`public/js/core.js`)
 
