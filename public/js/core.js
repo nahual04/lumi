@@ -34,6 +34,7 @@ export const ACHIEVEMENTS = [
 ];
 export const LEVELS = ['Chispa', 'Luciérnaga', 'Farolito', 'Estrella', 'Cometa', 'Luna', 'Sol', 'Galaxia'];
 const LEVEL_STEP = 300;
+export const FOREVER = '2099-12-31'; // actividad sin fecha de fin
 
 const pad = (n) => String(n).padStart(2, '0');
 export const key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -41,6 +42,8 @@ export const fromKey = (k, hm = '00:00') => { const [y, m, d] = k.split('-').map
 export const addDays = (k, n) => { const d = fromKey(k); return key(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
 export const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 export const mins = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+
+export const toHM = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 
 /** 16:05 → 4:05 pm */
 export const fmt = (t) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${pad(m)} ${h < 12 ? 'am' : 'pm'}`; };
@@ -58,6 +61,13 @@ export function newState(now = new Date()) {
 /** ¿Las reglas (fechas + días de la semana) de la actividad incluyen este día? */
 const matches = (a, date) => date >= a.startDate && date <= a.endDate && a.weekdays.includes(fromKey(date).getDay());
 
+/** Horario que toca por regla: el de ese día de la semana o el general. */
+const ruleTime = (a, date) => a.byDay?.[fromKey(date).getDay()] || [a.start, a.end];
+/** Horario real de una actividad en una fecha: [empieza, termina]. */
+export const timeOf = (s, date, id) => s.days[date]?.at?.[id] || s.overrides[date]?.at?.[id] || ruleTime(s.activities[id], date);
+/** La actividad tal como se ve en esa fecha, con su horario de ese día. */
+export const on = (s, date, id) => { const [start, end] = timeOf(s, date, id); return { ...s.activities[id], start, end }; };
+
 /** Ids planeados para un día, ordenados por hora. Los días pasados quedan congelados. */
 export function planned(s, date) {
   const frozen = s.days[date]?.plan;
@@ -66,6 +76,7 @@ export function planned(s, date) {
   const o = s.overrides[date] || {};
   return Object.values(s.activities)
     .filter((a) => !a.archived && (matches(a, date) ? !o.del?.includes(a.id) : !!o.add?.includes(a.id)))
+    .map((a) => on(s, date, a.id))
     .sort((a, b) => mins(a.start) - mins(b.start) || a.name.localeCompare(b.name))
     .map((a) => a.id);
 }
@@ -77,7 +88,38 @@ export function assign(s, date, id, on) {
   const rule = matches(s.activities[id], date);
   if (on && !rule) o.add.push(id);
   if (!on && rule) o.del.push(id);
-  if (!o.add.length && !o.del.length) delete s.overrides[date];
+  if (!on && o.at) { delete o.at[id]; if (!Object.keys(o.at).length) delete o.at; }
+  if (!o.add.length && !o.del.length && !o.at) delete s.overrides[date];
+}
+
+/** Cambia horarios solo en esa fecha: {id: [empieza, termina]}. Si coincide con la regla, no guarda nada. */
+export function setTimes(s, date, times) {
+  const o = (s.overrides[date] ||= { add: [], del: [] }), at = { ...o.at };
+  for (const [id, x] of Object.entries(times)) { if (ruleTime(s.activities[id], date).join() === x.join()) delete at[id]; else at[id] = x; }
+  if (Object.keys(at).length) o.at = at; else delete o.at;
+  if (!o.add?.length && !o.del?.length && !o.at) delete s.overrides[date];
+}
+/** Al editar el horario de una actividad, se olvidan los ajustes sueltos de hoy en adelante. */
+export function clearTimes(s, id, from) {
+  for (const [d, o] of Object.entries(s.overrides)) if (d >= from && o.at?.[id]) setTimes(s, d, { [id]: ruleTime(s.activities[id], d) });
+}
+
+/**
+ * Mueve una actividad pendiente al lugar `to` y recalcula las demás: cada una conserva su duración
+ * y se respetan los descansos entre ellas. Devuelve {id: [empieza, termina]}, o null si no cabe en el día.
+ */
+export function reorder(s, date, id, to) {
+  const ids = planned(s, date).filter((x) => !isDone(s, date, x)), from = ids.indexOf(id);
+  if (from < 0 || to < 0 || to >= ids.length || from === to) return {};
+  const slot = ids.map((x) => timeOf(s, date, x).map(mins)), len = Object.fromEntries(ids.map((x, i) => [x, slot[i][1] - slot[i][0]]));
+  const order = ids.filter((x) => x !== id); order.splice(to, 0, id);
+  const lo = Math.min(from, to), hi = Math.max(from, to), out = {};
+  let cur = slot[lo][0];
+  const put = (x) => { out[x] = [cur, cur + len[x]]; cur += len[x]; };
+  for (let i = lo; i <= hi; i++) { put(order[i]); if (i < hi) cur += Math.max(0, slot[i + 1][0] - slot[i][1]); }
+  // Solo si había horarios encimados el bloque crece y empuja a las siguientes.
+  if (cur > slot[hi][1]) for (let i = hi + 1; i < ids.length && cur > slot[i][0]; i++) put(order[i]);
+  return cur > 1439 ? null : Object.fromEntries(Object.entries(out).map(([k, x]) => [k, x.map(toHM)]));
 }
 
 export const doneOf = (s, date) => s.days[date]?.done || {};
@@ -91,8 +133,7 @@ export function progress(s, date) {
 export function complete(s, id, now = new Date()) {
   const date = key(now);
   if (isDone(s, date, id)) return 0;
-  const a = s.activities[id];
-  const onTime = now <= new Date(fromKey(date, a.end).getTime() + 5 * 60000);
+  const onTime = now <= new Date(fromKey(date, timeOf(s, date, id)[1]).getTime() + 5 * 60000);
   const pts = POINTS.activity + (onTime ? POINTS.onTime : 0);
   const day = (s.days[date] ||= {});
   (day.done ||= {})[id] = { at: hm(now), pts, onTime };
@@ -162,14 +203,14 @@ export function evaluate(s, now = new Date()) {
   while (s.lastSeen < today) {
     const d = s.lastSeen;
     const plan = planned(s, d);
-    if (plan.length) (s.days[d] ||= {}).plan = plan;
+    if (plan.length) { const at = Object.fromEntries(plan.map((id) => [id, timeOf(s, d, id)])); Object.assign((s.days[d] ||= {}), { plan, at }); }
     if (Object.keys(doneOf(s, d)).length) grant(d);
     s.lastSeen = addDays(d, 1);
   }
   const p = progress(s, today);
   if (p.all && !s.days[today].bonus) { s.days[today].bonus = true; events.push({ type: 'perfect' }); }
   if (p.done) {
-    const last = Math.max(...planned(s, today).map((id) => mins(s.activities[id].end)));
+    const last = Math.max(...planned(s, today).map((id) => mins(timeOf(s, today, id)[1])));
     if (p.all || now.getHours() * 60 + now.getMinutes() >= last) grant(today);
   }
   s.best = Math.max(s.best, streak(s, today));
@@ -235,32 +276,35 @@ export function buildICS(s, now = new Date()) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//LUMI//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:LUMI'];
   const event = (uid, date, start, end, title, text, extra = []) => lines.push('BEGIN:VEVENT', `UID:${uid}@lumi`, `DTSTAMP:${stamp}`, `DTSTART:${icsAt(date, start)}`, `DTEND:${icsAt(date, end)}`, ...extra,
     `SUMMARY:${icsText(title)}`, `DESCRIPTION:${icsText(text)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', `DESCRIPTION:${icsText(title)}`, 'END:VALARM', 'END:VEVENT');
-  const rule = (days, until, time) => `RRULE:FREQ=WEEKLY;UNTIL=${icsAt(until, time)};BYDAY=${[...days].sort().map((d) => BYDAY[d]).join(',')}`;
+  const rule = (days, until, time) => `RRULE:FREQ=WEEKLY;${until === FOREVER ? '' : `UNTIL=${icsAt(until, time)};`}BYDAY=${[...days].sort().map((d) => BYDAY[d]).join(',')}`;
   const list = Object.values(s.activities).filter((a) => !a.archived).sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+  const changed = Object.entries(s.overrides).filter(([d]) => d >= today).sort();
   const morning = new Set(); let from = null, to = null;
+  const text = (x) => `De ${fmt(x[0])} a ${fmt(x[1])}. Abre LUMI y gana tus puntos.`;
   for (const a of list) {
-    const text = `De ${fmt(a.start)} a ${fmt(a.end)}. Abre LUMI y gana tus puntos.`, gone = [];
-    let first = a.startDate > today ? a.startDate : today;
-    while (first <= a.endDate && a.weekdays.length && !(matches(a, first) && !s.overrides[first]?.del?.includes(a.id))) first = addDays(first, 1);
-    if (a.weekdays.length && first <= a.endDate) {
-      for (const [d, o] of Object.entries(s.overrides)) if (d > first && o.del?.includes(a.id)) gone.push(`EXDATE:${icsAt(d, a.start)}`);
-      event(a.id, first, a.start, a.end, a.name, text, [rule(a.weekdays, a.endDate, a.start), ...gone.sort()]);
-      a.weekdays.forEach((d) => morning.add(d));
+    // Una serie por cada horario distinto de la semana.
+    const series = new Map();
+    for (const d of [...a.weekdays].sort()) { const x = a.byDay?.[d] || [a.start, a.end], k = x.join(); if (!series.has(k)) series.set(k, { x, days: [] }); series.get(k).days.push(d); }
+    const apart = (d) => !!(s.overrides[d]?.del?.includes(a.id) || s.overrides[d]?.at?.[a.id]);
+    for (const { x, days } of series.values()) {
+      const falls = (d) => days.includes(fromKey(d).getDay());
+      let first = a.startDate > today ? a.startDate : today;
+      while (first <= a.endDate && !(falls(first) && !apart(first))) first = addDays(first, 1);
+      if (first > a.endDate) continue;
+      const gone = changed.filter(([d]) => d > first && d <= a.endDate && falls(d) && apart(d)).map(([d]) => `EXDATE:${icsAt(d, x[0])}`);
+      event(series.size > 1 ? `${a.id}-s${days.join('')}` : a.id, first, x[0], x[1], a.name, text(x), [rule(days, a.endDate, x[0]), ...gone]);
+      days.forEach((d) => morning.add(d));
       if (!from || first < from) from = first;
       if (!to || a.endDate > to) to = a.endDate;
     }
-    for (const [d, o] of Object.entries(s.overrides).sort()) if (d >= today && o.add?.includes(a.id)) event(`${a.id}-${d}`, d, a.start, a.end, a.name, text);
+    // Días sueltos: asignados a mano o con la hora cambiada.
+    for (const [d, o] of changed) if ((o.add?.includes(a.id) || o.at?.[a.id]) && planned(s, d).includes(a.id)) { const x = timeOf(s, d, a.id); event(`${a.id}-${d}`, d, x[0], x[1], a.name, text(x)); }
   }
   if (from) {
     const m = s.settings.morning, end = mins(m) + 5 < 1440 ? `${pad(Math.floor((mins(m) + 5) / 60))}:${pad((mins(m) + 5) % 60)}` : '23:59';
     event('inicio', from, m, end, '¡Buenos días! Empieza tu día con Lumi', 'Abre LUMI y mira tus actividades de hoy.', [rule(morning, to, m)]);
   }
   return [...lines, 'END:VCALENDAR', ''].map(fold).join('\r\n');
-}
-/** Huella de las reglas: cambia solo si hay que volver a pasar las alarmas. */
-export function planStamp(s) {
-  const o = Object.entries(s.overrides).sort().map(([d, x]) => [d, x.add, x.del]);
-  return JSON.stringify([s.settings.morning, o, Object.values(s.activities).filter((a) => !a.archived).map((a) => [a.id, a.name, a.startDate, a.endDate, a.start, a.end, [...a.weekdays].sort()])]);
 }
 
 // ---- Copia de seguridad ----
@@ -276,6 +320,7 @@ export function readBackup(text, now = new Date()) {
   const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}), arr = (x) => (Array.isArray(x) ? x : []);
   const isDate = (d) => typeof d === 'string' && /^20\d\d-\d\d-\d\d$/.test(d) && key(fromKey(d)) === d;
   const isTime = (t) => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+  const isSpan = (x) => Array.isArray(x) && x.length === 2 && x.every(isTime) && x[0] < x[1];
   const isId = (i) => typeof i === 'string' && /^[a-z0-9][\w-]{0,60}$/i.test(i);
   const isPhoto = (p) => typeof p === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p);
   const num = (n, max = 1e6) => (Number.isFinite(n) ? Math.min(max, Math.max(0, Math.round(n))) : 0);
@@ -293,12 +338,16 @@ export function readBackup(text, now = new Date()) {
       color: ['violet', 'sky', 'mint', 'lime', 'yellow', 'orange', 'pink'].includes(a.color) ? a.color : 'violet',
       startDate: a.startDate, endDate: a.endDate, start: a.start, end: a.end, weekdays: [...new Set(arr(a.weekdays))].filter((d) => Number.isInteger(d) && d >= 0 && d < 7), ...(a.archived ? { archived: true } : {}),
     };
+    const byDay = Object.entries(obj(a.byDay)).filter(([d, x]) => /^[0-6]$/.test(d) && isSpan(x));
+    if (byDay.length) out.activities[a.id].byDay = Object.fromEntries(byDay);
   }
   const known = (l) => arr(l).filter((id) => Object.hasOwn(out.activities, id));
-  for (const [d, o] of dates(b.overrides)) out.overrides[d] = { add: known(o?.add), del: known(o?.del) };
+  const times = (x) => { const l = Object.entries(obj(x)).filter(([id, v]) => Object.hasOwn(out.activities, id) && isSpan(v)); return l.length ? { at: Object.fromEntries(l) } : {}; };
+  for (const [d, o] of dates(b.overrides)) out.overrides[d] = { add: known(o?.add), del: known(o?.del), ...times(o?.at) };
   for (const [d, x] of dates(b.days)) {
     const day = (out.days[d] = {});
     if (x?.plan) day.plan = known(x.plan);
+    Object.assign(day, times(x?.at));
     const done = Object.entries(obj(x?.done)).filter(([id, v]) => Object.hasOwn(out.activities, id) && isTime(v?.at)).map(([id, v]) => [id, { at: v.at, pts: num(v.pts, 100), onTime: !!v.onTime }]);
     if (done.length) day.done = Object.fromEntries(done);
     if (x?.bonus) day.bonus = true;
